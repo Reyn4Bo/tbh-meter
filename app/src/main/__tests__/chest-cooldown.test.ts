@@ -17,7 +17,7 @@ import {
 import type { LiveSnapshot } from "../../shared/run-types.js";
 
 // Concrete stages from data/stages.json, picked so observeDrop resolves a known box:
-//   1101 (Normal 1-1) → box 920011 (Lv4);  1103 (Normal 1-3) → ALSO box 920011 (same level).
+//   1101 (Normal 1-1) → box 920011 (Lv1);  1103 (Normal 1-3) → ALSO box 920011 (same level).
 //   4208 (Torment 2-8) → box 920801;        4109 (Torment 1-9) → ALSO box 920801 (the #3 case).
 //   3101 (Hell 1-1)   → box 920501 (Lv50);  1110 (Normal 1-10) → box 930101 (act-boss, NOT blue).
 const BOX_920011 = 920011;

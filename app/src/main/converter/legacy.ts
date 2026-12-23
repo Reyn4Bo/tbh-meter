@@ -61,6 +61,7 @@ export function convertLegacy(raw: Record<string, unknown>, lineIndex: number): 
   const { quality, partial } = classifyQuality({
     status: base.status,
     stageNo: base.stageNo,
+    stageKey: base.stageKey,
     clearTime: base.clearTime,
     duration: base.duration,
     totalDamage: base.totalDamage,

@@ -11,6 +11,12 @@ export const DICT = {
   "common.close": "Close",
   "common.reset": "Reset",
 
+  // ── Side-content stage labels (game 1.4.0 dungeons, rifts, guild altar) — {n} = tier or rift level ──
+  "stage.goldDungeon": "Gold Smelter T{n}",
+  "stage.materialDungeon": "Resource Sanctuary T{n}",
+  "stage.rift": "Shining Rift Lv{n}",
+  "stage.radiantRift": "Radiant Rift Lv{n}",
+  "stage.guildAltar": "Soulstone Altar T{n}",
   // ── Live overlay ──
   "live.pillStarting": "Starting",
   "live.pillOffline": "Offline",

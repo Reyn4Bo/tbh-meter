@@ -428,4 +428,9 @@ export const DICT: Partial<Record<DictKey, string>> = {
   "planner.maxedTitle": "Your team is maxed",
   "planner.maxedBody": "Nothing left to climb.",
   "planner.alreadyThere": "Already at the target level.",
+  "stage.goldDungeon": "Goldschmelze T{n}",
+  "stage.materialDungeon": "Ressourcen-Heiligtum T{n}",
+  "stage.rift": "Leuchtender Riss Lv{n}",
+  "stage.radiantRift": "Strahlender Riss Lv{n}",
+  "stage.guildAltar": "Seelenstein-Altar T{n}",
 };

@@ -43,7 +43,7 @@ export function cookLive(raw: RawLive): LiveSnapshot {
     runNumber: typeof raw.run === "number" && Number.isFinite(raw.run) ? raw.run : null,
     // SAME derivation the run record uses (converter/helpers): label from act-stageNo, localized
     // mode name from the difficulty enum. "?" when a piece is missing, so the overlay never shows null.
-    stage: resolveStage(raw.act ?? null, raw.stageNo ?? null),
+    stage: resolveStage(raw.act ?? null, raw.stageNo ?? null, typeof raw.stageKey === "number" ? raw.stageKey : null),
     mode: modeName(raw.difficulty ?? null),
     stageKey: typeof raw.stageKey === "number" && Number.isFinite(raw.stageKey) ? raw.stageKey : null,
     mobs: typeof raw.mobs === "number" && Number.isFinite(raw.mobs) ? raw.mobs : 0,

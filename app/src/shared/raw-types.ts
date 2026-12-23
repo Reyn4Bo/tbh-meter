@@ -196,6 +196,17 @@ export interface RawRunV2 extends RawObserved {
   hero_damage?: Field<Record<string, RawHeroDamage>>;
   /** Per-hero damage TAKEN (victim) this run — same shape and quiet-err rule as hero_damage (plugin >= 0.4). */
   hero_taken?: Field<Record<string, RawHeroDamage>>;
+  /** Side-content payout (1.4.0 rifts / dungeons): the reward receipt that closed the run. ok(null) on every
+   *  other run (an absence, not an error). Its gold is already inside gold_gained. Optional: older raws lack it. */
+  reward?: Field<RawReward | null>;
+}
+
+/** The reader's side-content reward receipt (reader game/side_content.py::RewardReceipt). */
+export interface RawReward {
+  stage_key: number;
+  box_key: number;
+  box_count: number;
+  gold: number;
 }
 
 /** One hero's run damage as the reader emits it (raw `hero_damage` / live `party_damage`). */

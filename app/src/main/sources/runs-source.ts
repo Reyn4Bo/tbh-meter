@@ -400,6 +400,14 @@ export function loadStructured(raw: Record<string, unknown>): RunRecord | null {
     if (drops.length > 0) record.drops = drops;
   }
 
+  // reward (side-content payout): its boxes are already in `drops`; this keeps the receipt itself.
+  if (raw.reward && typeof raw.reward === "object" && !Array.isArray(raw.reward)) {
+    const { boxKey, boxCount, gold } = raw.reward as Record<string, unknown>;
+    if (typeof boxKey === "number" && typeof boxCount === "number") {
+      record.reward = { boxKey, boxCount, gold: typeof gold === "number" && Number.isFinite(gold) ? gold : 0 };
+    }
+  }
+
   const deaths = firstDefinedNum(raw.deaths);
   if (deaths !== undefined) record.deaths = deaths;
   const revives = firstDefinedNum(raw.revives);
@@ -435,6 +443,7 @@ function projectIndex(r: RunRecord): RunIndexEntry {
     ...(r.quality !== undefined ? { quality: r.quality } : {}),
     stage: r.stage,
     stageNo: r.stageNo,
+    stageKey: r.stageKey,
     mode: r.mode,
     dps: r.dps,
     totalDamage: r.totalDamage,

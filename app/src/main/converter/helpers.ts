@@ -7,6 +7,7 @@
 import type { RunStatus, RunQuality } from "../../shared/run-types.js";
 import { COUNT_FLOOR_SEC, ACT_BOSS_STAGE_NO } from "../../shared/run-types.js";
 import { formatStageCode } from "../../shared/stage-code.js";
+import { isFloorExempt, sideContentCode, sideContentOf } from "../../shared/side-content.js";
 
 // Re-export the system-rule constants so the converter (and its tests) keep importing them from
 // here, while their single source of truth lives in shared/run-types.ts — shared because PR6's
@@ -33,9 +34,12 @@ export function modeName(difficulty: number | null): string {
 /** Stage label "act-stageNo" (e.g. "3-9"; "P-20" for a 1.3.2 Plaguelands act). This is TRIVIAL
  *  display formatting of two raw numbers — NOT a catalog name — so it lives here, not at render. "?"
  *  for either side missing, so the UI never shows "null-null". Delegates to the shared
- *  formatStageCode so the renderer's stageCode() renders the SAME code. */
-export function resolveStage(act: number | null, stageNo: number | null): string {
-  return formatStageCode(act, stageNo);
+ *  formatStageCode so the renderer's stageCode() renders the SAME code. A 1.4.0 side-content stage
+ *  (dungeon / rift / guild altar) gets its own unique code instead ("GS-3", "SR-80"): its act-stageNo
+ *  collides with real stages (shared/side-content). */
+export function resolveStage(act: number | null, stageNo: number | null, stageKey?: number | null): string {
+  const sc = sideContentOf(stageKey);
+  return sc ? sideContentCode(sc) : formatStageCode(act, stageNo);
 }
 
 /** dps = totalDamage / reference-seconds. The reference is the OFFICIAL clear time when the run
@@ -99,9 +103,16 @@ export function isPartial(
 
 /** SKIP: the run is real but does not count — below the duration floor (and not x-10). The reader
  *  historically returned early (`_should_skip_run`); now it emits every run and the converter SEALS
- *  the verdict instead of hiding it (skip != vanish). `stageNo === 10` is the x-10 exemption. */
-export function isSkipped(stageNo: number | null, clearTime: number, duration: number): boolean {
-  if (stageNo === ACT_BOSS_STAGE_NO) return false;
+ *  the verdict instead of hiding it (skip != vanish). `stageNo === 10` is the x-10 exemption; a 1.4.0
+ *  side-content stage (rift, dungeon, altar — `stageKey`) is exempt too: a rift is one chest broken in
+ *  seconds and a strong party clears a dungeon long before its 30s limit. */
+export function isSkipped(
+  stageNo: number | null,
+  clearTime: number,
+  duration: number,
+  stageKey?: number | null,
+): boolean {
+  if (stageNo === ACT_BOSS_STAGE_NO || isFloorExempt(stageKey)) return false;
   return Math.max(duration, clearTime > 0 ? clearTime : 0) < COUNT_FLOOR_SEC;
 }
 
@@ -114,6 +125,7 @@ export function isSkipped(stageNo: number | null, clearTime: number, duration: n
 export function classifyQuality(args: {
   status: RunStatus;
   stageNo: number | null;
+  stageKey?: number | null;
   clearTime: number;
   duration: number;
   totalDamage: number;
@@ -125,7 +137,7 @@ export function classifyQuality(args: {
     quality = "degraded";
   } else if (partial) {
     quality = "partial";
-  } else if (args.status !== "success" || isSkipped(args.stageNo, args.clearTime, args.duration)) {
+  } else if (args.status !== "success" || isSkipped(args.stageNo, args.clearTime, args.duration, args.stageKey)) {
     quality = "skipped";
   } else {
     quality = "counted";

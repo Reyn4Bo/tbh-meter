@@ -86,6 +86,20 @@ describe("resolveStageKeyFromIndex — same resolution off the compact 'act-stag
   it("still resolves a pre-relabel stored '23-20' code (logs not yet re-converted)", () => {
     expect(resolveStageKeyFromIndex(entry("23-20", "Torment", 20))).toBe(201420);
   });
+  it("a campaign stage keeps its code when side content reuses act/stageNo", () => {
+    // Halloween event 2901 is also Nightmare act 3 stage 1.
+    expect(resolveStageKeyFromIndex(entry("3-1", "Nightmare", 1))).toBe(2301);
+    // Game 1.4.0 guild bosses: 501001 = Hell 1-10, 501002 = Torment 2-10, 501003 = Torment act 23 #5.
+    expect(resolveStageKeyFromIndex(entry("1-10", "Hell", 10))).toBe(3110);
+    expect(resolveStageKeyFromIndex(entry("2-10", "Torment", 10))).toBe(4210);
+    expect(resolveStageKeyFromIndex(entry("P-5", "Torment", 5))).toBe(201405);
+  });
+  it("side content (rifts, dungeons) has no code entry — its codes are ambiguous", () => {
+    expect(resolveStageKeyFromIndex(entry("3-11", "Nightmare", 11))).toBeNull(); // two rift levels
+    expect(resolveStageKeyFromIndex(entry("3-13", "Normal", 13))).toBeNull(); // three dungeon tiers
+    // A run that carries the real key still resolves directly.
+    expect(resolveStageKey({ stageKey: 301150, mode: "Nightmare", act: 3, stageNo: 11 })).toBe(301150);
+  });
 });
 
 // ── calibration off the index ────────────────────────────────────────────────────────────────
@@ -206,6 +220,13 @@ describe("buildStageBases", () => {
       expect(b.base).toBeGreaterThan(0);
       expect(b.stageLevel).toBeGreaterThan(0);
     }
+  });
+
+  it("never offers 1.4.0 side content (key-gated dungeons, rifts, guild bosses) as a farm spot", () => {
+    const keys = new Set(buildStageBases(new Map(), 100).map((b) => b.stageKey));
+    // Gold Smelter Normal Tier 1: its waves are known mobs, so it WOULD score a positive base.
+    expect(keys.has(402111)).toBe(false);
+    for (const k of [301140, 302140, 401111, 501001]) expect(keys.has(k)).toBe(false);
   });
 
   it("uses MEASURED clear-time (tier 2) for a calibrated stage, ESTIMATED (tier 3) otherwise", () => {

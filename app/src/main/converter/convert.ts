@@ -20,6 +20,7 @@ import type {
   MetricSource,
   RawHeroDamage,
   RawRunV2,
+  RawReward,
 } from "../../shared/raw-types.js";
 import type {
   HeroDamage,
@@ -30,10 +31,11 @@ import type {
   RunSkill,
   RunStatus,
   RunDrop,
+  RunReward,
 } from "../../shared/run-types.js";
 import { classifyQuality, computeDps, computeRate, cookBreakdown, modeName, resolveStage, round } from "./helpers.js";
 import { asStatus } from "../sources/runs-source.js";
-import { refineDropBox } from "../../shared/chest-boxes.js";
+import { MAX_REWARD_BOXES, REWARD_MONSTER_TYPE, refineDropBox } from "../../shared/chest-boxes.js";
 
 /** Coerce a raw metric-source tag to the MetricSource union, defaulting an off-union value to "".
  *  `raw` is an untrusted JSON cast (ingest.readRaw), so a corrupt/hand-edited source must not
@@ -90,6 +92,20 @@ function mapDrops(drops: RawDrop[], stageKey: number | null): RunDrop[] {
       return { boxKey: refineDropBox(stageKey, d.monster_type, d.box_key), monsterType: d.monster_type };
     })
     .filter((d): d is RunDrop => d !== null);
+}
+
+/** The side-content reward receipt -> RunReward. Read QUIETLY (ok(null) is the normal state of every non-side
+ *  run, and an older raw has no field): null unless it names a box and a sane count. */
+function readReward(field: Field<RawReward | null> | undefined): RunReward | null {
+  if (!field || field.ok !== true || !field.value || typeof field.value !== "object") return null;
+  const { box_key, box_count, gold } = field.value;
+  if (typeof box_key !== "number" || !Number.isInteger(box_key) || box_key <= 0) return null;
+  if (typeof box_count !== "number" || !Number.isInteger(box_count) || box_count <= 0) return null;
+  return {
+    boxKey: box_key,
+    boxCount: Math.min(box_count, MAX_REWARD_BOXES),
+    gold: typeof gold === "number" && Number.isFinite(gold) && gold > 0 ? gold : 0,
+  };
 }
 
 function mapHero(raw: RawHero): RunHero {
@@ -224,6 +240,11 @@ export function convert(raw: AnyRawRun): RunRecord {
   // normal state without the plugin, so it must not become an issue (that would flag every run "Bugged").
   const heroDamage = readHeroDamage(raw.raw_schema_version === 2 ? raw.hero_damage : undefined);
   const heroTaken = readHeroDamage(raw.raw_schema_version === 2 ? raw.hero_taken : undefined);
+  // Side-content payout: its boxes join the run's drops (shown in the chest column/panel like any chest).
+  const reward = readReward(raw.raw_schema_version === 2 ? raw.reward : undefined);
+  if (reward) {
+    for (let i = 0; i < reward.boxCount; i++) drops.push({ boxKey: reward.boxKey, monsterType: REWARD_MONSTER_TYPE });
+  }
 
   // Coerce status at the convert boundary (raw is an untrusted JSON cast), mirroring the read path
   // (loadStructured.asStatus). An off-union/garbage run_outcome (a hand-edited/corrupt raw) is
@@ -251,6 +272,7 @@ export function convert(raw: AnyRawRun): RunRecord {
   const { quality, partial } = classifyQuality({
     status,
     stageNo,
+    stageKey,
     clearTime,
     duration,
     totalDamage,
@@ -272,7 +294,7 @@ export function convert(raw: AnyRawRun): RunRecord {
     run: raw.raw_schema_version === 1 ? raw.run : 0,
     status,
     quality,
-    stage: resolveStage(act, stageNo),
+    stage: resolveStage(act, stageNo, stageKey),
     act,
     stageNo,
     stageKey,
@@ -296,6 +318,7 @@ export function convert(raw: AnyRawRun): RunRecord {
     heroes,
   };
   if (drops.length > 0) record.drops = drops;
+  if (reward) record.reward = reward;
   // Run-level deaths/revives = sum of the per-hero counts the reader emits (sparse: absent = 0).
   // raw v1 always tracks survival, so the totals are always meaningful — emit them (even 0, which
   // the detail view shows as "0 deaths") rather than leaving the field undefined.

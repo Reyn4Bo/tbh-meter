@@ -30,6 +30,7 @@ import { ChestDrops } from "~/components/ChestDrops";
 import { HeroPortrait } from "~/components/HeroPortrait";
 import { Breakdown } from "~/components/Breakdown";
 import { sharePct } from "~/lib/hero-damage";
+import { stageTitle } from "../../../shared/side-content.js";
 
 interface RunDetailViewProps {
   runId: string;
@@ -110,7 +111,7 @@ export function RunDetailView({ runId, onBack }: RunDetailViewProps) {
 
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="truncate text-base font-bold text-white">{run.stage}</h1>
+            <h1 className="truncate text-base font-bold text-white">{stageTitle(run.stage, run.stageKey, t)}</h1>
             <span
               className={cn(
                 "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium",

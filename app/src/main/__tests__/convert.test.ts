@@ -4,7 +4,8 @@ import { COUNT_FLOOR_SEC } from "../converter/helpers.js";
 import { RAW_V1_EXAMPLE } from "../../shared/__fixtures__/raw-v1.js";
 import { RAW_V2_EXAMPLE } from "../../shared/__fixtures__/raw-v2.js";
 import { STRUCTURED_V1_EXAMPLE } from "../../shared/__fixtures__/structured-v1.js";
-import type { RawRun, Field } from "../../shared/raw-types.js";
+import type { RawRun, Field, RawReward } from "../../shared/raw-types.js";
+import { MAX_REWARD_BOXES, REWARD_MONSTER_TYPE } from "../../shared/chest-boxes.js";
 
 // Build a clean v1 raw with all reads succeeding; override any field per test. Mirrors the canonical
 // RAW_V1_EXAMPLE but tunable, so each quality/issue path gets an isolated input.
@@ -499,5 +500,47 @@ describe("convert — damage taken + breakdowns (combat plugin >= 0.4)", () => {
     expect(r.heroes[0].damage).toMatchObject({ total: 900, dps: 10, baseAttackDamage: 300, byType: { 6: 600, 2: 300 } });
     expect(r.heroes[0].taken).toMatchObject({ total: 180, dps: 2, hits: 12, crits: 1, byAttribute: { 1: 120, 0: 60 } });
     expect(r.issues ?? {}).not.toHaveProperty("hero_taken");
+  });
+});
+
+describe("convert — side-content reward (1.4.0 receipt)", () => {
+  const smelter = { stage_key: 402143, box_key: 961134, box_count: 3, gold: 548_415_000 };
+
+  it("keeps the reward and shows its boxes as the run's chests", () => {
+    const r = convert({ ...RAW_V2_EXAMPLE, drops: { ok: true, value: [] }, reward: { ok: true, value: smelter } });
+    expect(r.reward).toEqual({ boxKey: 961134, boxCount: 3, gold: 548_415_000 });
+    expect(r.drops).toEqual(Array(3).fill({ boxKey: 961134, monsterType: REWARD_MONSTER_TYPE }));
+    expect(r.issues ?? {}).not.toHaveProperty("reward");
+  });
+
+  it("adds the reward boxes after the monster drops, never refined by stage", () => {
+    const r = convert({
+      ...RAW_V2_EXAMPLE,
+      drops: { ok: true, value: [{ box_key: 910001, monster_type: 0 }] },
+      reward: { ok: true, value: { ...smelter, box_count: 1 } },
+    });
+    expect(r.drops?.map((d) => d.monsterType)).toEqual([0, REWARD_MONSTER_TYPE]);
+    expect(r.drops?.[1].boxKey).toBe(961134);
+  });
+
+  it("no receipt (ok null), an older raw, or a garbage receipt → no reward and no issue", () => {
+    const cases: (Field<RawReward | null> | undefined)[] = [
+      { ok: true, value: null },
+      undefined,
+      { ok: true, value: { ...smelter, box_key: 0 } },
+      { ok: true, value: { ...smelter, box_count: -2 } },
+      { ok: true, value: { ...smelter, box_count: 1.5 } },
+    ];
+    for (const reward of cases) {
+      const r = convert({ ...RAW_V2_EXAMPLE, drops: { ok: true, value: [] }, reward });
+      expect(r.reward).toBeUndefined();
+      expect(r.drops).toBeUndefined();
+      expect(r.issues ?? {}).not.toHaveProperty("reward");
+    }
+  });
+
+  it("caps a corrupt box count and ignores bad gold", () => {
+    const r = convert({ ...RAW_V2_EXAMPLE, reward: { ok: true, value: { ...smelter, box_count: 1e6, gold: NaN } } });
+    expect(r.reward).toEqual({ boxKey: 961134, boxCount: MAX_REWARD_BOXES, gold: 0 });
   });
 });

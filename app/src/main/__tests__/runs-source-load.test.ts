@@ -163,6 +163,19 @@ describe("loadStructured — defensive (old/corrupt fields never crash)", () => 
     expect(loadStructured(structured({ drops: [{ boxKey: "x", monsterType: 1 }] }))!.drops).toBeUndefined();
   });
 
+  it("keeps a side-content reward and its reward-box drops", () => {
+    const r = loadStructured(
+      structured({
+        drops: [{ boxKey: 961134, monsterType: -1 }],
+        reward: { boxKey: 961134, boxCount: 1, gold: 548415000 },
+      }),
+    )!;
+    expect(r.reward).toEqual({ boxKey: 961134, boxCount: 1, gold: 548415000 });
+    expect(r.drops).toEqual([{ boxKey: 961134, monsterType: -1 }]);
+    expect(loadStructured(structured({ reward: { boxKey: "x" } }))!.reward).toBeUndefined();
+    expect(loadStructured(structured())!.reward).toBeUndefined();
+  });
+
   it("keeps deaths/revives = 0 (0 is meaningful: tracked, none happened)", () => {
     const r = loadStructured(structured({ deaths: 0, revives: 0 }))!;
     expect(r.deaths).toBe(0);

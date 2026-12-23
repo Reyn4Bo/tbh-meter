@@ -11,14 +11,14 @@ import type { RunQuality } from "../../../shared/run-types.js";
 // a destructuring default would otherwise turn `undefined` back into "counted".
 function run(
   overrides: Partial<
-    Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo">
+    Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo" | "stageKey">
   > & {
     quality?: RunQuality | undefined;
   } = {},
-): Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo"> {
-  const { status = "success", duration = 60, clearTime = 58, stageNo = 5 } = overrides;
+): Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo" | "stageKey"> {
+  const { status = "success", duration = 60, clearTime = 58, stageNo = 5, stageKey } = overrides;
   const quality = "quality" in overrides ? overrides.quality : "counted";
-  return { ...(quality !== undefined ? { quality } : {}), status, duration, clearTime, stageNo };
+  return { ...(quality !== undefined ? { quality } : {}), status, duration, clearTime, stageNo, stageKey };
 }
 
 const SHOW_ALL = { hideNonCounted: false, minDurationSec: null };
@@ -121,6 +121,16 @@ describe("passesRunFilter — duration gate", () => {
     );
     // a non-x-10 short run with the same length IS hidden.
     expect(passesRunFilter(run({ stageNo: 9, duration: 8, clearTime: 8 }), s)).toBe(false);
+  });
+
+  it("1.4.0 side content (rift / dungeon / altar) is EXEMPT like x-10 — short by design", () => {
+    const s = { hideNonCounted: false, minDurationSec: 60 };
+    // a 7s Shining Rift (301180) and a 4s Resource Sanctuary (401143) stay shown.
+    expect(passesRunFilter(run({ stageNo: 11, stageKey: 301180, duration: 7, clearTime: 0 }), s)).toBe(true);
+    expect(passesRunFilter(run({ stageNo: 13, stageKey: 401143, duration: 4, clearTime: 0 }), s)).toBe(true);
+    // a campaign stage of the same length IS hidden; an index without a stageKey falls back to the rule.
+    expect(passesRunFilter(run({ stageNo: 9, stageKey: 4309, duration: 7, clearTime: 0 }), s)).toBe(false);
+    expect(passesRunFilter(run({ stageNo: 11, duration: 7, clearTime: 0 }), s)).toBe(false);
   });
 
   it("clamps the minimum to the floor — a stale sub-floor setting behaves like the floor", () => {

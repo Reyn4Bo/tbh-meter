@@ -1,5 +1,6 @@
 import type { RunIndexEntry } from "../../../shared/ipc-types.js";
 import { COUNT_FLOOR_SEC, ACT_BOSS_STAGE_NO } from "../../../shared/run-types.js";
+import { isFloorExempt } from "../../../shared/side-content.js";
 
 // Pure helpers for the runs-list DISPLAY filter (PR6) — layer 3 of the 3-layer status model:
 // a user preference that only affects what is displayed.
@@ -46,9 +47,10 @@ function runSeconds(run: Pick<RunIndexEntry, "duration" | "clearTime">): number 
  *    `quality` undefined) has no quality to gate on, so it falls back to the PRE-PR6 default — hide
  *    it unless it was a `success`. When off, quality never filters.
  *  - DURATION: when `minDurationSec` is set, a run shorter than it (clamped to the floor) is hidden
- *    — UNLESS it is x-10 (stageNo === ACT_BOSS_STAGE_NO), which is always exempt. */
+ *    — UNLESS it is x-10 (stageNo === ACT_BOSS_STAGE_NO) or 1.4.0 side content (a rift / dungeon /
+ *    altar, short by design), which are always exempt. */
 export function passesRunFilter(
-  run: Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo">,
+  run: Pick<RunIndexEntry, "quality" | "status" | "duration" | "clearTime" | "stageNo" | "stageKey">,
   settings: { hideNonCounted: boolean; minDurationSec: number | null },
 ): boolean {
   if (settings.hideNonCounted) {
@@ -62,7 +64,7 @@ export function passesRunFilter(
     }
   }
   const min = clampMinDuration(settings.minDurationSec);
-  if (min !== null && run.stageNo !== ACT_BOSS_STAGE_NO && runSeconds(run) < min) {
+  if (min !== null && run.stageNo !== ACT_BOSS_STAGE_NO && !isFloorExempt(run.stageKey) && runSeconds(run) < min) {
     return false;
   }
   return true;

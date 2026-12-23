@@ -63,6 +63,17 @@ describe("refineDropBox (the reader only knows the tier; the stage names the box
     expect(Math.floor(refineDropBox(ACTBOSS_STAGE, 2, RAW_ACT) / 1000)).toBe(930);
   });
 
+  it("a rift boss drop is the rift's box under either boss tier — never a blue box", () => {
+    // 301190 (Shining Rift Lv90) → 950901; 302190 (Radiant Rift Lv90) → 955901. Game 1.4.0.
+    for (const tier of [1, 2]) {
+      expect(refineDropBox(301190, tier, tier === 1 ? RAW_BOSS : RAW_ACT)).toBe(950901);
+      expect(refineDropBox(302190, tier, tier === 1 ? RAW_BOSS : RAW_ACT)).toBe(955901);
+    }
+    expect(isTrackedBox(refineDropBox(301190, 1, RAW_BOSS))).toBe(false);
+    // A rift has no mobs, so a mob-tier drop there keeps the raw key.
+    expect(refineDropBox(301190, 0, RAW_MOB)).toBe(RAW_MOB);
+  });
+
   it("keeps the raw key when the stage's box isn't of the drop's tier, or the stage is unknown", () => {
     // A stage-boss tier drop on an act-boss stage: its boss box is 930xxx, not a stage-boss family.
     expect(refineDropBox(ACTBOSS_STAGE, 1, RAW_BOSS)).toBe(RAW_BOSS);

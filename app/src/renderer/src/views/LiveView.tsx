@@ -23,6 +23,7 @@ import { StageThreatBadges } from "~/components/StageThreat";
 import { HeroFrame } from "~/components/HeroFrame";
 import { useT } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
+import { stageTitle } from "../../../shared/side-content.js";
 
 // The realtime meter content. Two layouts off ONE data source (SSOT = the live
 // snapshot): a full HUD "card" and a lean 2-line "strip". The chosen layout persists
@@ -199,7 +200,7 @@ export function LiveView({ onStartDrag, onOpenLogs }: LiveViewProps) {
             className="flex min-w-0 flex-1 cursor-move select-none items-center gap-1.5"
           >
             <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-              {snap.stage}
+              {stageTitle(snap.stage, snap.stageKey, t)}
             </span>
             <span
               className={cn(
@@ -259,7 +260,7 @@ export function LiveView({ onStartDrag, onOpenLogs }: LiveViewProps) {
         onTogglePin={togglePin}
         taskbar={taskbar}
         run={snap.runNumber}
-        stage={snap.stage}
+        stage={stageTitle(snap.stage, snap.stageKey, t)}
         mode={snap.mode}
         stageExtra={showThreat ? <StageThreatBadges info={threat} /> : undefined}
       />

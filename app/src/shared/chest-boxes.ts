@@ -51,8 +51,8 @@ export function isTrackedBox(boxKey: number | null | undefined): boolean {
 }
 
 // stageKey -> its boss-drop box key (920 blue / 925 contaminated / 930 act-boss / 935 contaminated
-// act-boss / 941 event), absent when the stage has no boss drop. Same for the mob-drop box (910
-// common / 915 contaminated common / 940 event).
+// act-boss / 941 event / 950-955 rift), absent when the stage has no boss drop. Same for the
+// mob-drop box (910 common / 915 contaminated common / 940 event).
 const stageToBox = new Map<number, number>();
 const stageToMonsterBox = new Map<number, number>();
 const stageCodes = new Map<number, string>();
@@ -79,10 +79,14 @@ export function stageCodeForKey(stageKey: number): string | null {
 }
 
 // Box families (key / 1000) each EMonsterLogType tier can drop: Monster(0) / Boss(1) / ActBoss(2).
+// Game 1.4.0 rifts (CRACK 950xxx / DEEPCRACK 955xxx) are a lone boss with no mobs; which boss tier
+// the game logs it under is unverified, so both boss tiers accept it — without this a rift drop kept
+// the reader's canonical 920001 and started a bogus blue-chest cooldown.
+const RIFT_FAMILIES = [950, 955] as const;
 const TIER_FAMILIES: Record<number, readonly number[]> = {
   0: [910, 915, 940],
-  1: [920, 925, 941],
-  2: [930, 935],
+  1: [920, 925, 941, ...RIFT_FAMILIES],
+  2: [930, 935, ...RIFT_FAMILIES],
 };
 
 /**
@@ -92,6 +96,13 @@ const TIER_FAMILIES: Record<number, readonly number[]> = {
  * one box per tier (stages.json), so the stage resolves it. Kept as `rawBox` when the stage is
  * unknown or its box isn't of the drop's tier (never invent a box the tier can't be).
  */
+/** RunDrop.monsterType of a box a side-content REWARD paid out (no monster dropped it; the game's tiers are
+ *  0 common / 1 stage boss / 2 act boss). refineDropBox is never applied to it — the receipt names the box. */
+export const REWARD_MONSTER_TYPE = -1;
+
+/** Upper bound on a reward's box count: a corrupt receipt must not expand into a huge drops list. */
+export const MAX_REWARD_BOXES = 999;
+
 export function refineDropBox(stageKey: number | null | undefined, monsterType: number, rawBox: number): number {
   if (stageKey == null) return rawBox;
   const box = monsterType === 0 ? stageToMonsterBox.get(stageKey) : stageToBox.get(stageKey);

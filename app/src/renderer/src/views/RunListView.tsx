@@ -45,6 +45,7 @@ import {
 import { useI18n } from "~/lib/i18n";
 import { useDismissOnOutsideClick } from "~/lib/use-dismiss-on-outside-click";
 import { cn } from "~/lib/utils";
+import { stageTitle } from "../../../shared/side-content.js";
 
 interface RunListViewProps {
   onSelectRun: (id: string) => void;
@@ -124,7 +125,7 @@ const COLUMNS: RunColumn[] = [
         <span className="inline-flex min-w-0 items-center gap-1">
           {/* Stage + mode as one chip. */}
           <span className="inline-flex items-center gap-1.5 rounded border border-surface-600 bg-surface-700/60 px-1.5 py-0.5">
-            <span className="font-semibold tabular-nums text-white">{r.stage}</span>
+            <span className="font-semibold tabular-nums text-white">{stageTitle(r.stage, r.stageKey, t)}</span>
             <span
               className={cn("text-[10px] font-semibold uppercase tracking-wide", modeTextClass(r.mode))}
             >
@@ -298,6 +299,12 @@ export function RunListView({
   );
   // Stage / mode facets offered by the bar = only those present in the display-filtered set.
   const stageOptions = useMemo(() => distinctStages(displayed), [displayed]);
+  // Code → a stage key that carries it, so a side-content code ("GS-3") is offered by its name.
+  const stageKeyByCode = useMemo(() => {
+    const m = new Map<string, number | null | undefined>();
+    for (const r of displayed) if (!m.has(r.stage)) m.set(r.stage, r.stageKey);
+    return m;
+  }, [displayed]);
   const modeOptions = useMemo(() => distinctModes(displayed), [displayed]);
   const filterActive = isFilterActive(filter);
   // Session dividers only make sense in the default newest-first date view — once the user sorts by
@@ -367,6 +374,7 @@ export function RunListView({
             setPage(1);
           }}
           stageOptions={stageOptions}
+          stageKeyByCode={stageKeyByCode}
           modeOptions={modeOptions}
         />
         <div className="flex flex-1 items-center justify-end gap-2">
@@ -632,11 +640,13 @@ function FilterBar({
   filter,
   onChange,
   stageOptions,
+  stageKeyByCode,
   modeOptions,
 }: {
   filter: RunListFilter;
   onChange: (filter: RunListFilter) => void;
   stageOptions: string[];
+  stageKeyByCode: Map<string, number | null | undefined>;
   modeOptions: string[];
 }) {
   const { t } = useI18n();
@@ -696,7 +706,7 @@ function FilterBar({
             label={t("runs.filterStage")}
             value={filter.stage}
             anyLabel={anyLabel}
-            options={stageOptions.map((s) => ({ value: s, label: s }))}
+            options={stageOptions.map((s) => ({ value: s, label: stageTitle(s, stageKeyByCode.get(s), t) }))}
             onChange={(v) => onChange({ ...filter, stage: v })}
           />
           <FilterSelect

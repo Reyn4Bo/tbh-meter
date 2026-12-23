@@ -36,6 +36,7 @@ import {
 import { PLAGUE_ACT_MIN, PLAGUE_CODE_PREFIX, parseStageCode } from "../../../shared/stage-code.js";
 import type { RunIndexEntry } from "../../../shared/ipc-types.js";
 import type { RunRecord } from "../../../shared/run-types.js";
+import { SIDE_CONTENT_KIND_BY_TYPE } from "../../../shared/side-content.js";
 
 // ── Bundled datamine shapes (the JSON has more fields than game-data's StageRecord subset) ──
 
@@ -43,6 +44,8 @@ interface RawStage {
   key: number;
   act: number;
   stageNo: number;
+  /** STAGETYPE: "NORMAL" | "ACTBOSS" | "PLAGUE" | "CRACK" | "GOLDDUNGEON" | … */
+  type?: string;
   difficulty?: string; // UPPERCASE: "NORMAL" | "NIGHTMARE" | "HELL" | "TORMENT"
   stageLevel?: number;
   waveAmount?: number | null;
@@ -97,16 +100,27 @@ export const AOE_FACTOR_RANGE = { min: 0.5, max: 5 } as const;
 
 // ── Robust stage-key resolution (review fix #2) ──────────────────────────────────────────────
 
+/** Game 1.4.0 side content: entered with a key / opened by chance / guild-only, never farmed on
+ *  repeat, so never a planner candidate. They also REUSE a campaign stage's act/stageNo (a guild
+ *  boss is "1-10" Hell — the Act-1 boss's code; three dungeon tiers share "3-13"), so their compact
+ *  code is ambiguous and they stay out of the code→key index (a run that carries its own stageKey
+ *  still resolves through the direct-key path). */
+const SIDE_CONTENT_STAGE_TYPES = new Set(Object.keys(SIDE_CONTENT_KIND_BY_TYPE));
+
 /** Reverse index: "DIFFICULTY|act|stageNo" → datamine key. Built from the bundled stages' OWN
- *  fields so it never fabricates a non-existent key. */
+ *  fields so it never fabricates a non-existent key. First stage wins: the campaign stage (data
+ *  order puts it first) owns its code — the Halloween event stage is "3-1" Nightmare too. */
 const reverseStageIndex = new Map<string, number>();
+const indexStageCode = (code: string, key: number): void => {
+  if (!reverseStageIndex.has(code)) reverseStageIndex.set(code, key);
+};
 for (const s of RAW_STAGES) {
-  if (s.difficulty == null) continue;
-  reverseStageIndex.set(`${s.difficulty.toUpperCase()}|${s.act}|${s.stageNo}`, s.key);
+  if (s.difficulty == null || SIDE_CONTENT_STAGE_TYPES.has(s.type ?? "")) continue;
+  indexStageCode(`${s.difficulty.toUpperCase()}|${s.act}|${s.stageNo}`, s.key);
   // Plaguelands render as "P-<stageNo>" (shared/stage-code) — the act is implied by the difficulty, so
   // a stored "P-20" code resolves through "DIFFICULTY|P|stageNo".
   if (s.act >= PLAGUE_ACT_MIN) {
-    reverseStageIndex.set(`${s.difficulty.toUpperCase()}|${PLAGUE_CODE_PREFIX}|${s.stageNo}`, s.key);
+    indexStageCode(`${s.difficulty.toUpperCase()}|${PLAGUE_CODE_PREFIX}|${s.stageNo}`, s.key);
   }
 }
 const stageByKey = new Map<number, RawStage>(RAW_STAGES.map((s) => [s.key, s]));
@@ -340,7 +354,7 @@ export function buildStageBases(
 ): StageBase[] {
   const out: StageBase[] = [];
   for (const s of RAW_STAGES) {
-    if (typeof s.stageLevel !== "number") continue;
+    if (typeof s.stageLevel !== "number" || SIDE_CONTENT_STAGE_TYPES.has(s.type ?? "")) continue;
     const base = stageClearExp(toStageInput(s), rewardExpOf);
     if (!(base > 0)) continue; // guard: skip non-positive base (review: never a phantom rate)
     const clear = resolveClearTime(

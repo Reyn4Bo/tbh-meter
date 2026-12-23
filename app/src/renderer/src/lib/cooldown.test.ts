@@ -31,7 +31,7 @@ describe("formatRemaining", () => {
 describe("game-data derivation (Normal Pasture = stageKey 1101, blue box 920011)", () => {
   it("derives the blue-chest box, level and difficulty from a stageKey", () => {
     expect(bossBoxForStage(1101)).toBe(920011);
-    expect(chestLevel(920011)).toBe(4); // "Stage Boss Box 4"
+    expect(chestLevel(920011)).toBe(1); // "Stage Boss Box Lv1" (game data; the old wiki name was "...Box 4")
     expect(stageDifficulty(1101)).toBe("Normal");
   });
 
@@ -49,10 +49,10 @@ describe("game-data derivation (Normal Pasture = stageKey 1101, blue box 920011)
 });
 
 describe("blueBoxes (the route picker's universe)", () => {
-  it("lists the distinct blue boxes, sorted by level (Lv4 first, Lv90 last)", () => {
+  it("lists the distinct blue boxes, sorted by level (Lv1 first, Lv90 last)", () => {
     const boxes = blueBoxes();
     expect(boxes.length).toBeGreaterThan(1);
-    expect(boxes[0]).toEqual({ boxKey: 920011, level: 4 });
+    expect(boxes[0]).toEqual({ boxKey: 920011, level: 1 });
     // 1.3.2 added Lv90 (920901: Torment 2-9 + 3-x); the 925xxx contaminated boxes are NOT blue.
     expect(boxes[boxes.length - 1]).toEqual({ boxKey: 920901, level: 90 });
     // strictly ascending by level

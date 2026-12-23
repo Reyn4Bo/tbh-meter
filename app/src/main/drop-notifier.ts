@@ -13,6 +13,7 @@ import type { DictKey } from "../shared/i18n/index.js";
 import { getSettings } from "./settings.js";
 import { getLiveSource } from "./sources/live-source.js";
 import { tMain } from "./i18n.js";
+import { stageTitle } from "../shared/side-content.js";
 import { observeRisingEdge, type SeenCounts } from "./chest-cooldown.js";
 import { bossBoxForStage, isContaminatedBox } from "../shared/chest-boxes.js";
 
@@ -91,7 +92,8 @@ function onLive(snap: LiveSnapshot | null): void {
 /** Fire one OS notification for a dropped chest, localized via the type's title/body keys. */
 function notify(snap: LiveSnapshot, type: ChestType): void {
   if (!Notification.isSupported()) return;
-  const where = snap.mode ? `${snap.stage} · ${snap.mode}` : snap.stage;
+  const stage = stageTitle(snap.stage, snap.stageKey, tMain);
+  const where = snap.mode ? `${stage} · ${snap.mode}` : stage;
   new Notification({
     title: tMain(type.titleKey),
     body: tMain(type.bodyKey, { where }),
