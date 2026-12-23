@@ -4,19 +4,20 @@
 // the attacker lives only in the transient DamageInfo passed to the damage call (game 1.3.2 experiment:
 // read-only attribution failed, held-out R² < 0). This plugin OBSERVES that call; it never changes a value.
 //
-// HOW: a native detour on Monster.hal(DamageInfo a, bool b) — the public "take damage" entry (Unit vslot
-// 56, overridden by Monster). x64 IL2CPP ABI (verified by disassembly, 1.3.2): rcx = this, rdx = DamageInfo*
-// (0x30-byte struct passed by pointer), r8b = b, r9 = MethodInfo*. Per hit we read the monster's HP before/
-// after the ORIGINAL call → the REAL damage (overkill excluded, the same measure as the reader's team damage)
-// and credit it to the attacker. The original is ALWAYS called and the body never throws into the game.
+// HOW (game 1.4.0): a native detour on the static damage pipeline entry `qw.itn(ref DamageInfo)` — every hit,
+// on a monster OR a hero, is resolved there (1.3.2's per-unit `Monster.hal`/`Hero.hal` no longer exist). x64
+// IL2CPP ABI (verified by disassembly, 1.4.0): rcx = DamageInfo* (ref), rdx = MethodInfo*. The pipeline rolls
+// crit/attribute, then applies HP through `Unit.imb(in DamageInfo)` on DamageInfo.Target; extra hits and
+// redistribution re-enter `itn`. Per call we read the TARGET's HP before/after the ORIGINAL call → the REAL
+// damage (overkill excluded, the same measure as the reader's team damage): a Monster target credits the
+// attacker (damage dealt), a Hero target credits the victim (damage taken). The original is ALWAYS called and
+// the body never throws into the game.
 //
-// VALIDATED live (1.3.2): over 62s/93s windows the plugin total matched the reader's team damage at
-// ratio 1.000; a v0.2 diagnostic that also hooked every UnitHealthController HP mutator (dyt/ble/hym/hiq/
-// hip) found ZERO monster damage bypassing Monster.hal, and summon hits arrive with the summoning HERO as
-// the attacker — so this single hook is complete.
+// VALIDATED live (1.3.2, Monster.hal): plugin total matched the reader's team damage at ratio 1.000, summon hits
+// arrive with the summoning HERO as the attacker. 1.4.0: re-validate the same ratio after a port.
 //
-// OUTPUT: every second, %USERPROFILE%\tbh-meter-mod\combat.json — CUMULATIVE counters since the plugin
-// loaded (per hero + per non-hero attacker class + total), stamped with the game `pid` so a consumer can
+// OUTPUT: every WRITE_MS (250 ms since 0.5.1), %USERPROFILE%\tbh-meter-mod\combat.json — CUMULATIVE counters since the plugin
+// loaded (per hero + per non-hero attacker class + total, and since 0.6.0 per target stage), stamped with the game `pid` so a consumer can
 // reject a stale file from an earlier session. Consumers diff two snapshots for a window (the reader does,
 // per run). Atomic write (tmp + rename).
 using System;
@@ -33,23 +34,30 @@ using Il2CppInterop.Runtime;
 
 namespace TbhMeterCombat;
 
-/// <summary>Raw field offsets (game 1.3.2 dump). Mirrors reader/config/offsets.py — re-check on a game update.</summary>
+/// <summary>Raw field offsets (game 1.4.0 dump). Mirrors reader/config/offsets.py — re-check on a game update.</summary>
 internal static class Off
 {
-    public const int UnitHealthController = 0xB0; // Unit.UnitHealthController (pp)
-    public const int HpCurrent = 0x40;            // pp: current HP (float)
-    public const int HeroCache = 0x3D8;           // Hero.cache -> xs (HeroRuntime)
-    public const int RuntimeInfo = 0x30;          // xs -> HeroInfoData
+    public const int UnitHealthController = 0xB0; // Unit.UnitHealthController (qa)
+    public const int HpCurrent = 0x40;            // qa: current HP (float)
+    public const int HeroCache = 0x3E0;           // Hero.cache -> zx (HeroRuntime); 0x3D8 until 1.3.2
+    public const int RuntimeInfo = 0x30;          // zx -> HeroInfoData
     public const int HeroKey = 0x30;              // HeroInfoData.HeroKey (int)
     // DamageInfo (struct, offsets inside the struct)
     public const int DiAttacker = 0x00;           // Unit
     public const int DiOriginDamage = 0x08;       // float
-    public const int DiIsCritical = 0x0C;         // bool
-    public const int DiAttribute = 0x10;          // EDamageAttribute (int)
-    public const int DiType = 0x14;               // EDamageType ([Flags] int)
-    public const int DiIsRedistributed = 0x28;    // bool
-    public const int DiIsBaseAttack = 0x29;       // bool
-    public const int DiSource = 0x2C;             // EDamageSource (int)
+    public const int DiIsCritical = 0x0C;         // bool (rolled INSIDE itn — read after the call)
+    public const int DiAttribute = 0x10;          // EDamageAttribute (int; AttributeOverride already folded in by itn)
+    public const int DiIsRedistributed = 0x20;    // bool
+    public const int DiSource = 0x24;             // EDamageSource (int)
+    public const int DiTarget = 0x28;             // cfj (IDamageable) — the Unit object
+    public const int DiSkillCache = 0x40;         // bac (skill runtime); null for status DOT / reflect
+    // 1.4.0 dropped DamageInfo.DamageType / IsBaseAttackDamage: both now come from the skill (the struct's own
+    // getters do exactly this — disassembled 1.4.0).
+    public const int SkillInfo = 0x10;            // bac -> SkillInfoData
+    public const int SkillActivationType = 0x48;  // SkillInfoData.ActivationType (0 = BASEATTACK)
+    public const int SkillDeliveryType = 0x54;    // SkillInfoData.DamageDeliveryType (EDamageType flags)
+    public const int MonsterStageKey = 0x424;     // Monster: the stage the monster belongs to (int; reader's
+                                                  // Monster.STAGE_KEY — same offset through 1.4.3)
 }
 
 internal sealed class Acc
@@ -91,35 +99,41 @@ internal sealed class Acc
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "wiki.tbh.meter.combat";
-    public const string Version = "0.4.1";   // 0.4: + damage TAKEN per hero (Hero.hal hook), max_hit; 0.4.1: nested hits not double-counted
+    // 0.4: + damage TAKEN per hero, max_hit; 0.4.1: nested hits not double-counted;
+    // 0.5.0: game 1.4.0 — one hook on the static pipeline qw.itn (dealt + taken), type/base-attack from the skill
+    // 0.5.1: write every 250 ms (was 1 s) — a run's per-hero damage is the diff of two snapshots, and with a 1 s
+    // cadence the last <1 s of a run landed in the NEXT run (live 1.4.0: a 1.2 s Resource Sanctuary run kept
+    // 36K of its 29.5M; the rest went to the following farm run).
+    // 0.6.0: dealt damage is ALSO bucketed by the target monster's stage (`stages` in combat.json, additive —
+    // FormatVersion stays 1). A consumer can then diff ONE stage's counters, so the last hits of a 1 s dungeon run
+    // that miss the snapshot at its close are recovered later instead of landing in the next (other-stage) run.
+    public const string Version = "0.6.0";
     /// <summary>combat.json format version (bump on a breaking shape change; the reader checks it).</summary>
     public const int FormatVersion = 1;
     private const string GameNamespace = "TaskbarHero";
+    // Obfuscated names (1.4.0) — they drift on a game recompile; the plugin then logs and stays idle.
+    private const string PipelineClass = "qw";   // global namespace, static class of DamageInfo methods
+    private const string PipelineEntry = "itn";  // public static void itn(ref DamageInfo a)
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate void HalFn(IntPtr self, IntPtr damageInfo, byte b, IntPtr method);
+    private delegate void ItnFn(IntPtr damageInfo, IntPtr method);
 
     private static ManualLogSource _log;
-    private static HalFn _original;
-    private static HalFn _hook;            // kept alive: the native side holds a pointer to it
+    private static ItnFn _original;
+    private static ItnFn _hook;            // kept alive: the native side holds a pointer to it
     private static INativeDetour _detour;
-    // Damage TAKEN: Hero.hal(DamageInfo, bool) — Hero's own override (vslot 56, same x64 ABI as Monster.hal,
-    // verified by disassembly 1.3.2). Credited to the VICTIM hero; HP before/after = real loss after mitigation.
-    private static HalFn _heroOriginal;
-    private static HalFn _heroHook;
-    private static INativeDetour _heroDetour;
-    private static readonly Dictionary<int, Acc> Taken = new();
-    // Re-entrancy guard: a hero whose hal is already on the stack (e.g. redistribution calling back into the
-    // same hero) is measured only by the OUTER call — the inner HP change is inside the outer before/after.
-    [ThreadStatic] private static List<IntPtr> _heroInProgress;
-    private static IntPtr _heroKlass;
+    private static IntPtr _heroKlass, _monsterKlass;
     private static readonly object Gate = new();
     private static readonly Dictionary<int, Acc> Heroes = new();
     private static readonly Dictionary<string, Acc> Others = new();
+    private static readonly Dictionary<int, Acc> Taken = new();   // damage TAKEN per victim hero
+    private static readonly Dictionary<int, StageAcc> Stages = new(); // dealt, per target stage key (0.6.0)
     private static readonly Dictionary<IntPtr, string> KlassName = new();
     private static readonly Acc Total = new();
     private static long _errors;
     private static Timer _writer;
+    private const int WRITE_MS = 250;
+    private static int _writing;   // 1 while a Write() runs — a slow write must not overlap the next tick
     private static string _outPath;
     private static readonly long StartMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     private static readonly int Pid = Environment.ProcessId;
@@ -129,41 +143,49 @@ public sealed class Plugin : BasePlugin
         _log = Log;
         try
         {
-            // Both live in namespace "TaskbarHero" (dump.cs `// Namespace: TaskbarHero`).
-            IntPtr monster = FindClass(GameNamespace, "Monster");
+            // Hero/Monster live in namespace "TaskbarHero"; the pipeline class in the global namespace.
+            _monsterKlass = FindClass(GameNamespace, "Monster");
             _heroKlass = FindClass(GameNamespace, "Hero");
-            IntPtr method = monster == IntPtr.Zero ? IntPtr.Zero : IL2CPP.il2cpp_class_get_method_from_name(monster, "hal", 2);
-            if (method == IntPtr.Zero || _heroKlass == IntPtr.Zero)
+            IntPtr method = ResolveEntry();
+            if (method == IntPtr.Zero || _heroKlass == IntPtr.Zero || _monsterKlass == IntPtr.Zero)
             {
-                _log.LogError($"class/method not found (Monster={monster}, Hero={_heroKlass}, hal={method}) — game updated? plugin idle.");
+                _log.LogError($"class/method not found (Monster={_monsterKlass}, Hero={_heroKlass}, {PipelineClass}.{PipelineEntry}={method}) — game updated? plugin idle.");
                 return;
             }
             IntPtr fn = Marshal.ReadIntPtr(method); // MethodInfo->methodPointer (first field)
             IntPtr ga = GetModuleHandle("GameAssembly.dll");
-            _log.LogInfo($"Monster.hal at GameAssembly+0x{(fn.ToInt64() - ga.ToInt64()):X}");
-            _hook = Hal;
+            _log.LogInfo($"{PipelineClass}.{PipelineEntry} at GameAssembly+0x{(fn.ToInt64() - ga.ToInt64()):X}");
+            _hook = Itn;
             _detour = INativeDetour.CreateAndApply(fn, _hook, out _original);
-
-            IntPtr heroHal = IL2CPP.il2cpp_class_get_method_from_name(_heroKlass, "hal", 2);
-            if (heroHal != IntPtr.Zero)
-            {
-                IntPtr hfn = Marshal.ReadIntPtr(heroHal);
-                _log.LogInfo($"Hero.hal at GameAssembly+0x{(hfn.ToInt64() - ga.ToInt64()):X}");
-                _heroHook = HeroHal;
-                _heroDetour = INativeDetour.CreateAndApply(hfn, _heroHook, out _heroOriginal);
-            }
-            else _log.LogWarning("Hero.hal not found — damage taken not tracked");
 
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "tbh-meter-mod");
             Directory.CreateDirectory(dir);
             _outPath = Path.Combine(dir, "combat.json");
-            _writer = new Timer(_ => Write(), null, 1000, 1000);
-            _log.LogInfo($"hooked; writing {_outPath} every 1s");
+            _writer = new Timer(_ => Write(), null, WRITE_MS, WRITE_MS);
+            _log.LogInfo($"hooked; writing {_outPath} every {WRITE_MS} ms");
         }
         catch (Exception e)
         {
             _log.LogError($"load failed — plugin idle: {e}");
         }
+    }
+
+    /// <summary>The pipeline entry, only if its SHAPE still matches: static, one parameter of type
+    /// `DamageInfo&amp;`. A same-named method of another shape after a recompile must not be detoured with
+    /// this signature (wrong ABI = crash), so anything else → zero (plugin idle).</summary>
+    private static IntPtr ResolveEntry()
+    {
+        IntPtr klass = FindClass("", PipelineClass);
+        if (klass == IntPtr.Zero) return IntPtr.Zero;
+        IntPtr method = IL2CPP.il2cpp_class_get_method_from_name(klass, PipelineEntry, 1);
+        if (method == IntPtr.Zero) return IntPtr.Zero;
+        string param = Marshal.PtrToStringAnsi(IL2CPP.il2cpp_type_get_name(IL2CPP.il2cpp_method_get_param(method, 0))) ?? "";
+        if (IL2CPP.il2cpp_method_is_instance(method) || !param.EndsWith("DamageInfo&", StringComparison.Ordinal))
+        {
+            _log.LogError($"{PipelineClass}.{PipelineEntry} has an unexpected shape (instance={IL2CPP.il2cpp_method_is_instance(method)}, param='{param}')");
+            return IntPtr.Zero;
+        }
+        return method;
     }
 
     [DllImport("kernel32", CharSet = CharSet.Unicode)]
@@ -188,60 +210,117 @@ public sealed class Plugin : BasePlugin
         return IntPtr.Zero;
     }
 
-    /// <summary>One Monster.hal call on the stack: the monster it hits + the HP that NESTED hal calls on the
-    /// SAME monster removed while it ran.</summary>
-    private sealed class HalFrame { public IntPtr Self; public double Nested; }
-    [ThreadStatic] private static List<HalFrame> _halStack;
+    /// <summary>Dealt damage on ONE stage's monsters: the total + per hero.</summary>
+    private sealed class StageAcc
+    {
+        public readonly Acc Total = new();
+        public readonly Dictionary<int, Acc> Heroes = new();
+    }
 
-    private static unsafe void Hal(IntPtr self, IntPtr di, byte b, IntPtr method)
+    /// <summary>One itn call on the stack: the unit it hits + the HP that NESTED itn calls on the SAME unit
+    /// removed while it ran.</summary>
+    private sealed class HitFrame { public IntPtr Target; public double Nested; }
+    [ThreadStatic] private static List<HitFrame> _stack;
+
+    private static unsafe void Itn(IntPtr di, IntPtr method)
     {
         float before = -1f;
-        IntPtr hc = IntPtr.Zero;
+        IntPtr target = IntPtr.Zero, hc = IntPtr.Zero, klass = IntPtr.Zero;
         try
         {
-            if (self != IntPtr.Zero)
+            if (di != IntPtr.Zero) target = *(IntPtr*)(di + Off.DiTarget);
+            if (target != IntPtr.Zero)
             {
-                hc = *(IntPtr*)(self + Off.UnitHealthController);
-                if (hc != IntPtr.Zero) before = *(float*)(hc + Off.HpCurrent);
+                klass = IL2CPP.il2cpp_object_get_class(target);
+                if (klass == _monsterKlass || klass == _heroKlass)
+                {
+                    hc = *(IntPtr*)(target + Off.UnitHealthController);
+                    if (hc != IntPtr.Zero) before = *(float*)(hc + Off.HpCurrent);
+                }
             }
         }
         catch { Interlocked.Increment(ref _errors); }
 
-        // NESTED hits: some effects deal their extra damage from INSIDE the triggering hit (seen live on 1.3.2: a
-        // relic's "+28% of damage dealt as Chaos" — a Chaos hal call runs inside the Lightning hal call, same
-        // monster). The outer before/after then already contains the inner damage, and the inner call is
-        // measured too → counted twice (plugin total = reader total + exactly the Chaos). Each frame collects
-        // what nested calls on the SAME monster removed; the outer hit keeps only its own part.
-        var stack = _halStack ??= new List<HalFrame>(4);
-        var frame = new HalFrame { Self = self };
+        // NESTED hits re-enter itn from INSIDE a hit: extra hits (itn calls itself once for the main hit, then once
+        // per extra hit, with copies of the same DamageInfo) and on-hit effects like a relic's "+X% of damage as
+        // Chaos". The outer before/after then already contains the inner damage, and the inner call is measured
+        // too → counted twice. Each frame collects what nested calls on the SAME unit removed (the NEAREST
+        // enclosing frame on that unit, so a chain T → U → T is handled); the outer hit keeps only its own part.
+        var stack = _stack ??= new List<HitFrame>(8);
+        var frame = new HitFrame { Target = target };
         stack.Add(frame);
-        try { _original(self, di, b, method); } // ALWAYS run the game's own code
+        try { _original(di, method); } // ALWAYS run the game's own code
         finally { stack.RemoveAt(stack.Count - 1); }
 
         try
         {
-            if (hc == IntPtr.Zero || before < 0f || di == IntPtr.Zero) return;
-            float after = *(float*)(hc + Off.HpCurrent);
-            double total = before - after;          // this call's HP change, nested hits included
-            if (total > 0 && stack.Count > 0 && stack[stack.Count - 1].Self == self)
-                stack[stack.Count - 1].Nested += total; // the enclosing hit on this monster must not count it again
+            if (hc == IntPtr.Zero || before < 0f) return;
+            double total = before - *(float*)(hc + Off.HpCurrent);   // this call's HP change, nested hits included
+            if (total > 0)
+                for (int i = stack.Count - 1; i >= 0; i--)
+                    if (stack[i].Target == target) { stack[i].Nested += total; break; }
             double dmg = total - frame.Nested;     // this hit's OWN damage
-            if (dmg <= 0) return; // dodge/immune/heal — nothing dealt
+            if (dmg <= 0) return; // dodge/block/immune/heal — nothing dealt
             IntPtr attacker = *(IntPtr*)(di + Off.DiAttacker);
             float origin = *(float*)(di + Off.DiOriginDamage);
             bool crit = *(byte*)(di + Off.DiIsCritical) != 0;
             bool redistributed = *(byte*)(di + Off.DiIsRedistributed) != 0;
-            bool baseAtk = *(byte*)(di + Off.DiIsBaseAttack) != 0;
             int attr = *(int*)(di + Off.DiAttribute);
-            int type = *(int*)(di + Off.DiType);
             int src = *(int*)(di + Off.DiSource);
+            SkillTraits(*(IntPtr*)(di + Off.DiSkillCache), out int type, out bool baseAtk);
+            int stageKey = klass == _monsterKlass ? StageKeyOf(target) : -1;
+            int atkHero = AttackerHeroKey(attacker);
             lock (Gate)
             {
-                Total.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
-                Credit(attacker).Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                if (klass == _heroKlass)
+                {
+                    int key = HeroKeyOf(target);
+                    if (!Taken.TryGetValue(key, out var acc)) Taken[key] = acc = new Acc();
+                    acc.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                }
+                else
+                {
+                    Total.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                    Credit(attacker).Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                    if (stageKey > 0)
+                    {
+                        if (!Stages.TryGetValue(stageKey, out var st)) Stages[stageKey] = st = new StageAcc();
+                        st.Total.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                        if (atkHero != int.MinValue)
+                        {
+                            if (!st.Heroes.TryGetValue(atkHero, out var ha)) st.Heroes[atkHero] = ha = new Acc();
+                            ha.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
+                        }
+                    }
+                }
             }
         }
         catch { Interlocked.Increment(ref _errors); }
+    }
+
+    /// <summary>EDamageType flags + base-attack from the hit's skill — exactly what DamageInfo's own getters do
+    /// in 1.4.0. No skill (status DOT, reflect) → type 0, not a base attack.</summary>
+    private static unsafe void SkillTraits(IntPtr skillCache, out int type, out bool baseAtk)
+    {
+        type = 0; baseAtk = false;
+        IntPtr info = skillCache == IntPtr.Zero ? IntPtr.Zero : *(IntPtr*)(skillCache + Off.SkillInfo);
+        if (info == IntPtr.Zero) return;
+        type = *(int*)(info + Off.SkillDeliveryType);
+        baseAtk = *(int*)(info + Off.SkillActivationType) == 0;
+    }
+
+    /// <summary>The stage a monster belongs to, or -1 when the read is implausible.</summary>
+    private static unsafe int StageKeyOf(IntPtr monster)
+    {
+        int k = *(int*)(monster + Off.MonsterStageKey);
+        return k > 0 && k < 10_000_000 ? k : -1;
+    }
+
+    /// <summary>HeroKey of a hero attacker; int.MinValue for anything else (credited only to `others`).</summary>
+    private static int AttackerHeroKey(IntPtr attacker)
+    {
+        if (attacker == IntPtr.Zero || IL2CPP.il2cpp_object_get_class(attacker) != _heroKlass) return int.MinValue;
+        return HeroKeyOf(attacker);
     }
 
     private static unsafe int HeroKeyOf(IntPtr hero)
@@ -249,48 +328,6 @@ public sealed class Plugin : BasePlugin
         IntPtr cache = *(IntPtr*)(hero + Off.HeroCache);
         IntPtr info = cache == IntPtr.Zero ? IntPtr.Zero : *(IntPtr*)(cache + Off.RuntimeInfo);
         return info == IntPtr.Zero ? -1 : *(int*)(info + Off.HeroKey);
-    }
-
-    private static unsafe void HeroHal(IntPtr self, IntPtr di, byte b, IntPtr method)
-    {
-        var inProgress = _heroInProgress ??= new List<IntPtr>(4);
-        bool outer = self != IntPtr.Zero && !inProgress.Contains(self);
-        float before = -1f;
-        IntPtr hc = IntPtr.Zero;
-        try
-        {
-            if (outer)
-            {
-                hc = *(IntPtr*)(self + Off.UnitHealthController);
-                if (hc != IntPtr.Zero) before = *(float*)(hc + Off.HpCurrent);
-            }
-        }
-        catch { Interlocked.Increment(ref _errors); }
-
-        if (outer) inProgress.Add(self);
-        try { _heroOriginal(self, di, b, method); }   // ALWAYS run the game's own code
-        finally { if (outer) inProgress.Remove(self); }
-
-        try
-        {
-            if (!outer || hc == IntPtr.Zero || before < 0f || di == IntPtr.Zero) return;
-            double dmg = before - *(float*)(hc + Off.HpCurrent);
-            if (dmg <= 0) return; // dodged/blocked/absorbed/immune
-            float origin = *(float*)(di + Off.DiOriginDamage);
-            bool crit = *(byte*)(di + Off.DiIsCritical) != 0;
-            bool redistributed = *(byte*)(di + Off.DiIsRedistributed) != 0;
-            bool baseAtk = *(byte*)(di + Off.DiIsBaseAttack) != 0;
-            int attr = *(int*)(di + Off.DiAttribute);
-            int type = *(int*)(di + Off.DiType);
-            int src = *(int*)(di + Off.DiSource);
-            int key = HeroKeyOf(self);
-            lock (Gate)
-            {
-                if (!Taken.TryGetValue(key, out var acc)) Taken[key] = acc = new Acc();
-                acc.Add(dmg, origin, crit, baseAtk, redistributed, type, attr, src);
-            }
-        }
-        catch { Interlocked.Increment(ref _errors); }
     }
 
     /// <summary>The accumulator for this attacker: a Hero → by HeroKey; anything else → by its class name
@@ -322,6 +359,7 @@ public sealed class Plugin : BasePlugin
 
     private static void Write()
     {
+        if (Interlocked.Exchange(ref _writing, 1) == 1) return;   // previous tick still writing: skip this one
         try
         {
             object doc;
@@ -333,12 +371,20 @@ public sealed class Plugin : BasePlugin
                 foreach (var kv in Others) others[kv.Key] = kv.Value.Snapshot();
                 var taken = new Dictionary<string, object>();
                 foreach (var kv in Taken) taken[kv.Key.ToString()] = kv.Value.Snapshot();
+                var stages = new Dictionary<string, object>();
+                foreach (var kv in Stages)
+                {
+                    var sh = new Dictionary<string, object>();
+                    foreach (var h in kv.Value.Heroes) sh[h.Key.ToString()] = h.Value.Snapshot();
+                    stages[kv.Key.ToString()] = new { total = kv.Value.Total.Snapshot(), heroes = sh };
+                }
                 doc = new
                 {
                     v = FormatVersion, plugin = Version, pid = Pid,
                     ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), started = StartMs,
                     errors = Interlocked.Read(ref _errors), total = Total.Snapshot(), heroes, others,
                     taken,   // 0.4: damage TAKEN per victim hero (additive — v stays 1)
+                    stages,  // 0.6: dealt per target stage key {total, heroes} (additive — v stays 1)
                 };
             }
             string tmp = _outPath + ".tmp";
@@ -348,6 +394,10 @@ public sealed class Plugin : BasePlugin
         catch (Exception e)
         {
             _log.LogWarning($"write failed: {e.Message}");
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _writing, 0);
         }
     }
 }
