@@ -619,7 +619,7 @@
    "itemKey": 920101,
    "rate": 400
   },
-  "firstClearDropKey": 9200220,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -1335,7 +1335,7 @@
    "itemKey": 920201,
    "rate": 200
   },
-  "firstClearDropKey": 9200220,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -2051,7 +2051,7 @@
    "itemKey": 920301,
    "rate": 200
   },
-  "firstClearDropKey": 9200220,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -2751,7 +2751,7 @@
    "itemKey": 920401,
    "rate": 150
   },
-  "firstClearDropKey": 9200320,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -3467,7 +3467,7 @@
    "itemKey": 920401,
    "rate": 150
   },
-  "firstClearDropKey": 9200320,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -4203,7 +4203,7 @@
    "itemKey": 920501,
    "rate": 150
   },
-  "firstClearDropKey": 9200320,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -4903,7 +4903,7 @@
    "itemKey": 920501,
    "rate": 100
   },
-  "firstClearDropKey": 9200420,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -5639,7 +5639,7 @@
    "itemKey": 920651,
    "rate": 100
   },
-  "firstClearDropKey": 9200420,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -6383,7 +6383,7 @@
    "itemKey": 920651,
    "rate": 100
   },
-  "firstClearDropKey": 9200420,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -7083,7 +7083,7 @@
    "itemKey": 920801,
    "rate": 80
   },
-  "firstClearDropKey": 9200520,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -7807,7 +7807,7 @@
    "itemKey": 920901,
    "rate": 80
   },
-  "firstClearDropKey": 9200520,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -8559,7 +8559,7 @@
    "itemKey": 920901,
    "rate": 80
   },
-  "firstClearDropKey": 9200520,
+  "firstClearDropKey": null,
   "soulstone": null,
   "bossMultipliers": {
    "damage": 3000,
@@ -13439,6 +13439,2055 @@
    "hp": 293070,
    "gold": 30530,
    "exp": 600000
+  }
+ },
+ {
+  "key": 301140,
+  "name": "Shining Rift Lv40",
+  "names": {
+   "zh-hans": "闪耀裂隙 Lv40",
+   "en-us": "Shining Rift Lv40"
+  },
+  "type": "CRACK",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 11,
+  "stageLevel": 40,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3011401,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 950401,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192040,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 8432,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1600,
+   "hp": 53270,
+   "gold": 6110,
+   "exp": 111600
+  }
+ },
+ {
+  "key": 302140,
+  "name": "Radiant Rift Lv40",
+  "names": {
+   "zh-hans": "璀璨裂隙 Lv40",
+   "en-us": "Radiant Rift Lv40"
+  },
+  "type": "DEEPCRACK",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 12,
+  "stageLevel": 40,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3021401,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 955401,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192540,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 16865,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1600,
+   "hp": 53270,
+   "gold": 6110,
+   "exp": 111600
+  }
+ },
+ {
+  "key": 301150,
+  "name": "Shining Rift Lv50",
+  "names": {
+   "zh-hans": "闪耀裂隙 Lv50",
+   "en-us": "Shining Rift Lv50"
+  },
+  "type": "CRACK",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 11,
+  "stageLevel": 50,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3011501,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 950501,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192050,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 8432,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3050,
+   "hp": 90770,
+   "gold": 9960,
+   "exp": 188600
+  }
+ },
+ {
+  "key": 302150,
+  "name": "Radiant Rift Lv50",
+  "names": {
+   "zh-hans": "璀璨裂隙 Lv50",
+   "en-us": "Radiant Rift Lv50"
+  },
+  "type": "DEEPCRACK",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 12,
+  "stageLevel": 50,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3021501,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 955501,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192550,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 16865,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3050,
+   "hp": 90770,
+   "gold": 9960,
+   "exp": 188600
+  }
+ },
+ {
+  "key": 301165,
+  "name": "Shining Rift Lv65",
+  "names": {
+   "zh-hans": "闪耀裂隙 Lv65",
+   "en-us": "Shining Rift Lv65"
+  },
+  "type": "CRACK",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 11,
+  "stageLevel": 65,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3011651,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 950651,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192065,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 8432,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 8735,
+   "hp": 165770,
+   "gold": 17610,
+   "exp": 341600
+  }
+ },
+ {
+  "key": 302165,
+  "name": "Radiant Rift Lv65",
+  "names": {
+   "zh-hans": "璀璨裂隙 Lv65",
+   "en-us": "Radiant Rift Lv65"
+  },
+  "type": "DEEPCRACK",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 12,
+  "stageLevel": 65,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3021651,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 955651,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192565,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 16865,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 8735,
+   "hp": 165770,
+   "gold": 17610,
+   "exp": 341600
+  }
+ },
+ {
+  "key": 301180,
+  "name": "Shining Rift Lv80",
+  "names": {
+   "zh-hans": "闪耀裂隙 Lv80",
+   "en-us": "Shining Rift Lv80"
+  },
+  "type": "CRACK",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 11,
+  "stageLevel": 80,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3011851,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 950801,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192080,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 8432,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 26385,
+   "hp": 263270,
+   "gold": 27510,
+   "exp": 539600
+  }
+ },
+ {
+  "key": 302180,
+  "name": "Radiant Rift Lv80",
+  "names": {
+   "zh-hans": "璀璨裂隙 Lv80",
+   "en-us": "Radiant Rift Lv80"
+  },
+  "type": "DEEPCRACK",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 12,
+  "stageLevel": 80,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3021851,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 955801,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192580,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 16865,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 26385,
+   "hp": 263270,
+   "gold": 27510,
+   "exp": 539600
+  }
+ },
+ {
+  "key": 301190,
+  "name": "Shining Rift Lv90",
+  "names": {
+   "zh-hans": "闪耀裂隙 Lv90",
+   "en-us": "Shining Rift Lv90"
+  },
+  "type": "CRACK",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 11,
+  "stageLevel": 90,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3011901,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 950901,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192090,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 8432,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 87185,
+   "hp": 340770,
+   "gold": 35360,
+   "exp": 696600
+  }
+ },
+ {
+  "key": 302190,
+  "name": "Radiant Rift Lv90",
+  "names": {
+   "zh-hans": "璀璨裂隙 Lv90",
+   "en-us": "Radiant Rift Lv90"
+  },
+  "type": "DEEPCRACK",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 12,
+  "stageLevel": 90,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "20111",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 3021901,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": 955901,
+   "rate": 1000
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 192590,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 16865,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 87185,
+   "hp": 340770,
+   "gold": 35360,
+   "exp": 696600
+  }
+ },
+ {
+  "key": 401111,
+  "name": "Resource Sanctuary Normal Tier 1",
+  "names": {
+   "zh-hans": "资源圣所 普通 第1阶段",
+   "en-us": "Resource Sanctuary Normal Tier 1"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011102",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011111,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191201,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 11001,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 401112,
+  "name": "Resource Sanctuary Normal Tier 2",
+  "names": {
+   "zh-hans": "资源圣所 普通 第2阶段",
+   "en-us": "Resource Sanctuary Normal Tier 2"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011102",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011121,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191201,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 22002,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 401113,
+  "name": "Resource Sanctuary Normal Tier 3",
+  "names": {
+   "zh-hans": "资源圣所 普通 第3阶段",
+   "en-us": "Resource Sanctuary Normal Tier 3"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011102",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011131,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191201,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 44004,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 401121,
+  "name": "Resource Sanctuary Nightmare Tier 1",
+  "names": {
+   "zh-hans": "资源圣所 噩梦 第1阶段",
+   "en-us": "Resource Sanctuary Nightmare Tier 1"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011202",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011211,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191202,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 156224,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 401122,
+  "name": "Resource Sanctuary Nightmare Tier 2",
+  "names": {
+   "zh-hans": "资源圣所 噩梦 第2阶段",
+   "en-us": "Resource Sanctuary Nightmare Tier 2"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011202",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011221,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191202,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 312448,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 401123,
+  "name": "Resource Sanctuary Nightmare Tier 3",
+  "names": {
+   "zh-hans": "资源圣所 噩梦 第3阶段",
+   "en-us": "Resource Sanctuary Nightmare Tier 3"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011202",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011231,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191202,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 624896,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 401131,
+  "name": "Resource Sanctuary Hell Tier 1",
+  "names": {
+   "zh-hans": "资源圣所 地狱 第1阶段",
+   "en-us": "Resource Sanctuary Hell Tier 1"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011302",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011311,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191203,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 349575,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 401132,
+  "name": "Resource Sanctuary Hell Tier 2",
+  "names": {
+   "zh-hans": "资源圣所 地狱 第2阶段",
+   "en-us": "Resource Sanctuary Hell Tier 2"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011302",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011321,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191203,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 452192,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 401133,
+  "name": "Resource Sanctuary Hell Tier 3",
+  "names": {
+   "zh-hans": "资源圣所 地狱 第3阶段",
+   "en-us": "Resource Sanctuary Hell Tier 3"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011302",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011331,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191203,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 904383,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 401141,
+  "name": "Resource Sanctuary Torment Tier 1",
+  "names": {
+   "zh-hans": "资源圣所 折磨 第1阶段",
+   "en-us": "Resource Sanctuary Torment Tier 1"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011402",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011411,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191204,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 604021,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 401142,
+  "name": "Resource Sanctuary Torment Tier 2",
+  "names": {
+   "zh-hans": "资源圣所 折磨 第2阶段",
+   "en-us": "Resource Sanctuary Torment Tier 2"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011402",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011421,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191204,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 770223,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 401143,
+  "name": "Resource Sanctuary Torment Tier 3",
+  "names": {
+   "zh-hans": "资源圣所 折磨 第3阶段",
+   "en-us": "Resource Sanctuary Torment Tier 3"
+  },
+  "type": "MATERIALDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 13,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [
+   {
+    "monster": "4011402",
+    "weight": 1000
+   }
+  ],
+  "bossMonsterKey": 4011431,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191204,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 1000,
+   "hp": 1540445,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 402111,
+  "name": "Gold Smelter Normal Tier 1",
+  "names": {
+   "zh-hans": "黄金冶炼厂 普通 第1阶段",
+   "en-us": "Gold Smelter Normal Tier 1"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 3,
+  "waveMonsterAmount": 11,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021101",
+    "weight": 500
+   },
+   {
+    "monster": "4021103",
+    "weight": 500
+   },
+   {
+    "monster": "4021104",
+    "weight": 500
+   },
+   {
+    "monster": "4021102",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191301,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 402112,
+  "name": "Gold Smelter Normal Tier 2",
+  "names": {
+   "zh-hans": "黄金冶炼厂 普通 第2阶段",
+   "en-us": "Gold Smelter Normal Tier 2"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 6,
+  "waveMonsterAmount": 11,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021101",
+    "weight": 500
+   },
+   {
+    "monster": "4021103",
+    "weight": 500
+   },
+   {
+    "monster": "4021104",
+    "weight": 500
+   },
+   {
+    "monster": "4021102",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191301,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 402113,
+  "name": "Gold Smelter Normal Tier 3",
+  "names": {
+   "zh-hans": "黄金冶炼厂 普通 第3阶段",
+   "en-us": "Gold Smelter Normal Tier 3"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NORMAL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 31,
+  "nextStageKey": null,
+  "waveAmount": 9,
+  "waveMonsterAmount": 11,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021101",
+    "weight": 500
+   },
+   {
+    "monster": "4021103",
+    "weight": 500
+   },
+   {
+    "monster": "4021104",
+    "weight": 500
+   },
+   {
+    "monster": "4021102",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191301,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 1045,
+   "hp": 28070,
+   "gold": 3500,
+   "exp": 59400
+  }
+ },
+ {
+  "key": 402121,
+  "name": "Gold Smelter Nightmare Tier 1",
+  "names": {
+   "zh-hans": "黄金冶炼厂 噩梦 第1阶段",
+   "en-us": "Gold Smelter Nightmare Tier 1"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 3,
+  "waveMonsterAmount": 15,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021201",
+    "weight": 500
+   },
+   {
+    "monster": "4021203",
+    "weight": 500
+   },
+   {
+    "monster": "4021204",
+    "weight": 500
+   },
+   {
+    "monster": "4021202",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191302,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 402122,
+  "name": "Gold Smelter Nightmare Tier 2",
+  "names": {
+   "zh-hans": "黄金冶炼厂 噩梦 第2阶段",
+   "en-us": "Gold Smelter Nightmare Tier 2"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 6,
+  "waveMonsterAmount": 15,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021201",
+    "weight": 500
+   },
+   {
+    "monster": "4021203",
+    "weight": 500
+   },
+   {
+    "monster": "4021204",
+    "weight": 500
+   },
+   {
+    "monster": "4021202",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191302,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 402123,
+  "name": "Gold Smelter Nightmare Tier 3",
+  "names": {
+   "zh-hans": "黄金冶炼厂 噩梦 第3阶段",
+   "en-us": "Gold Smelter Nightmare Tier 3"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "NIGHTMARE",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 52,
+  "nextStageKey": null,
+  "waveAmount": 9,
+  "waveMonsterAmount": 15,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021201",
+    "weight": 500
+   },
+   {
+    "monster": "4021203",
+    "weight": 500
+   },
+   {
+    "monster": "4021204",
+    "weight": 500
+   },
+   {
+    "monster": "4021202",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191302,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 3500,
+   "hp": 99470,
+   "gold": 10850,
+   "exp": 206400
+  }
+ },
+ {
+  "key": 402131,
+  "name": "Gold Smelter Hell Tier 1",
+  "names": {
+   "zh-hans": "黄金冶炼厂 地狱 第1阶段",
+   "en-us": "Gold Smelter Hell Tier 1"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 4,
+  "waveMonsterAmount": 18,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021301",
+    "weight": 500
+   },
+   {
+    "monster": "4021303",
+    "weight": 500
+   },
+   {
+    "monster": "4021304",
+    "weight": 500
+   },
+   {
+    "monster": "4021302",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191303,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 402132,
+  "name": "Gold Smelter Hell Tier 2",
+  "names": {
+   "zh-hans": "黄金冶炼厂 地狱 第2阶段",
+   "en-us": "Gold Smelter Hell Tier 2"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 8,
+  "waveMonsterAmount": 18,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021301",
+    "weight": 500
+   },
+   {
+    "monster": "4021303",
+    "weight": 500
+   },
+   {
+    "monster": "4021304",
+    "weight": 500
+   },
+   {
+    "monster": "4021302",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191303,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 402133,
+  "name": "Gold Smelter Hell Tier 3",
+  "names": {
+   "zh-hans": "黄金冶炼厂 地狱 第3阶段",
+   "en-us": "Gold Smelter Hell Tier 3"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "HELL",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 77,
+  "nextStageKey": null,
+  "waveAmount": 12,
+  "waveMonsterAmount": 18,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021301",
+    "weight": 500
+   },
+   {
+    "monster": "4021303",
+    "weight": 500
+   },
+   {
+    "monster": "4021304",
+    "weight": 500
+   },
+   {
+    "monster": "4021302",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191303,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 20945,
+   "hp": 241970,
+   "gold": 25350,
+   "exp": 496400
+  }
+ },
+ {
+  "key": 402141,
+  "name": "Gold Smelter Torment Tier 1",
+  "names": {
+   "zh-hans": "黄金冶炼厂 折磨 第1阶段",
+   "en-us": "Gold Smelter Torment Tier 1"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 4,
+  "waveMonsterAmount": 21,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021401",
+    "weight": 500
+   },
+   {
+    "monster": "4021403",
+    "weight": 500
+   },
+   {
+    "monster": "4021404",
+    "weight": 500
+   },
+   {
+    "monster": "4021402",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191304,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 402142,
+  "name": "Gold Smelter Torment Tier 2",
+  "names": {
+   "zh-hans": "黄金冶炼厂 折磨 第2阶段",
+   "en-us": "Gold Smelter Torment Tier 2"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 8,
+  "waveMonsterAmount": 21,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021401",
+    "weight": 500
+   },
+   {
+    "monster": "4021403",
+    "weight": 500
+   },
+   {
+    "monster": "4021404",
+    "weight": 500
+   },
+   {
+    "monster": "4021402",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191304,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 402143,
+  "name": "Gold Smelter Torment Tier 3",
+  "names": {
+   "zh-hans": "黄金冶炼厂 折磨 第3阶段",
+   "en-us": "Gold Smelter Torment Tier 3"
+  },
+  "type": "GOLDDUNGEON",
+  "difficulty": "TORMENT",
+  "act": 3,
+  "stageNo": 14,
+  "stageLevel": 95,
+  "nextStageKey": null,
+  "waveAmount": 12,
+  "waveMonsterAmount": 21,
+  "monsters": [
+   {
+    "monster": "10021",
+    "weight": 1000
+   },
+   {
+    "monster": "10022",
+    "weight": 500
+   },
+   {
+    "monster": "10023",
+    "weight": 500
+   },
+   {
+    "monster": "4021401",
+    "weight": 500
+   },
+   {
+    "monster": "4021403",
+    "weight": 500
+   },
+   {
+    "monster": "4021404",
+    "weight": 500
+   },
+   {
+    "monster": "4021402",
+    "weight": 200
+   }
+  ],
+  "bossMonsterKey": null,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 191304,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 0,
+   "hp": 0,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 245585,
+   "hp": 383270,
+   "gold": 39660,
+   "exp": 782600
+  }
+ },
+ {
+  "key": 501001,
+  "name": "Demon of Vigil",
+  "names": {
+   "zh-hans": "守望恶魔",
+   "en-us": "Demon of Vigil"
+  },
+  "type": "GUILDBOSS",
+  "difficulty": "HELL",
+  "act": 1,
+  "stageNo": 10,
+  "stageLevel": 60,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [],
+  "bossMonsterKey": 5010011,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 193001,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": null,
+   "hp": 5000,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 6085,
+   "hp": 138270,
+   "gold": 14810,
+   "exp": 285600
+  }
+ },
+ {
+  "key": 501002,
+  "name": "Demon of Embers",
+  "names": {
+   "zh-hans": "余烬恶魔",
+   "en-us": "Demon of Embers"
+  },
+  "type": "GUILDBOSS",
+  "difficulty": "TORMENT",
+  "act": 2,
+  "stageNo": 10,
+  "stageLevel": 90,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [],
+  "bossMonsterKey": 5010021,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 193002,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 42,
+   "hp": 7500,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 87185,
+   "hp": 340770,
+   "gold": 35360,
+   "exp": 696600
+  }
+ },
+ {
+  "key": 501003,
+  "name": "Demon of Ruin",
+  "names": {
+   "zh-hans": "毁灭恶魔",
+   "en-us": "Demon of Ruin"
+  },
+  "type": "GUILDBOSS",
+  "difficulty": "TORMENT",
+  "act": 23,
+  "stageNo": 5,
+  "stageLevel": 90,
+  "nextStageKey": null,
+  "waveAmount": 0,
+  "waveMonsterAmount": 0,
+  "monsters": [],
+  "bossMonsterKey": 5010031,
+  "monsterDrop": {
+   "itemKey": null,
+   "rate": null
+  },
+  "bossDrop": {
+   "itemKey": null,
+   "rate": 0
+  },
+  "firstClearDropKey": null,
+  "soulstone": {
+   "itemKey": 193003,
+   "amount": 1
+  },
+  "bossMultipliers": {
+   "damage": 3000,
+   "hp": 6000,
+   "gold": 0,
+   "exp": 0
+  },
+  "levelScaling": {
+   "atk": 87185,
+   "hp": 340770,
+   "gold": 35360,
+   "exp": 696600
   }
  }
 ]
