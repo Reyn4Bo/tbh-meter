@@ -195,13 +195,16 @@ class TestAggregateManagerOffset:
 
 
 class TestPlayerSaveDataOffset:
-    def test_aggregates_at_0xd0(self):
+    def test_aggregates_at_0x108(self):
         # PlayerSaveData save lists shift whenever the devs insert feature fields near the top:
         # 1.00.12 (BoxBucketUse/GetBoxList, +0x10), 1.00.19 (Alchemy*, +0x10), 1.00.23 (backendPostList, +0x08),
         # 1.00.27 (+0x08 again: dump has pendingEnchantList@0x48 + backendPostList@0x50 above currenySaveDatas@0x58),
-        # 1.3.2 (pendingItemRestorationList@0x58 +0x08; relicEquipSaveData@0xC8 between ITEMS and AGGREGATES).
-        # AGGREGATES: 0x88 → 0x98 (1.00.12) → 0xA8 (1.00.19) → 0xB0 (1.00.23) → 0xB8 (1.00.27) → 0xD0 (1.3.2).
-        assert PlayerSaveData.AGGREGATES == 0xD0
+        # 1.3.2 (pendingItemRestorationList@0x58 +0x08; relicEquipSaveData@0xC8 between ITEMS and AGGREGATES),
+        # 1.4.0 (formation presets / exchange / extra-dungeon / gold-dungeon +0x20; material stash + stash tabs
+        # + remake trading above the cube block).
+        # AGGREGATES: 0x88 → 0x98 (1.00.12) → 0xA8 (1.00.19) → 0xB0 (1.00.23) → 0xB8 (1.00.27) → 0xD0 (1.3.2)
+        # → 0x108 (1.4.0).
+        assert PlayerSaveData.AGGREGATES == 0x108
 
-    def test_lists_1_3_2(self):
-        assert (PlayerSaveData.CURRENCIES, PlayerSaveData.HEROES, PlayerSaveData.ITEMS) == (0x60, 0x68, 0xC0)
+    def test_lists_1_4_0(self):
+        assert (PlayerSaveData.CURRENCIES, PlayerSaveData.HEROES, PlayerSaveData.ITEMS) == (0x80, 0x88, 0xF8)

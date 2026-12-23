@@ -159,41 +159,46 @@ def _synth_dump(player_save_lines):
     return "".join(parts)
 
 
-# CORRECT PlayerSaveData body (1.3.2 offsets = the ones offsets.py has today).
+# CORRECT PlayerSaveData body (1.4.0 offsets = the ones offsets.py has today).
 _PSD_OK = "".join([
     _field("commonSaveData", "CommonSaveData", "commonSaveData", 0x10),
-    _field("backendPostList", "List<BackendPostSaveData>", "backendPostList", 0x50),
-    _field("pendingItemRestorationList", "List<ItemRestorationPendingSaveData>", "pendingItemRestorationList", 0x58),
-    _field("currenySaveDatas", "List<CurrencySaveData>", "currenySaveDatas", 0x60),
-    _field("heroSaveDatas", "List<HeroSaveData>", "heroSaveDatas", 0x68),
-    _field("mailSaveDatas", "SerializedMailData", "mailSaveDatas", 0x70),
-    _field("attributeSaveDatas", "List<AttributeSaveData>", "attributeSaveDatas", 0x78),
-    _field("PetSaveData", "List<PetSaveData>", "PetSaveData", 0x80),
-    _field("RuneSaveData", "List<RuneSaveData>", "RuneSaveData", 0x88),
-    _field("inventorySaveDatas", "List<InventorySaveData>", "inventorySaveDatas", 0x90),
-    _field("stashSaveDatas", "List<StashSaveData>", "stashSaveDatas", 0x98),
-    _field("itemSaveDatas", "List<ItemSaveData>", "itemSaveDatas", 0xC0),
-    _field("relicEquipSaveData", "RelicEquipSaveData", "relicEquipSaveData", 0xC8),
-    _field("aggregateSaveDatas", "List<AggregateSaveData>", "aggregateSaveDatas", 0xD0),
+    _field("pendingExtraDungeonReward", "ExtraDungeonRewardReceipt", "pendingExtraDungeonReward", 0x60),
+    _field("goldDungeonProgress", "GoldDungeonProgressSaveData", "goldDungeonProgress", 0x68),
+    _field("backendPostList", "List<BackendPostSaveData>", "backendPostList", 0x70),
+    _field("pendingItemRestorationList", "List<ItemRestorationPendingSaveData>", "pendingItemRestorationList", 0x78),
+    _field("currenySaveDatas", "List<CurrencySaveData>", "currenySaveDatas", 0x80),
+    _field("heroSaveDatas", "List<HeroSaveData>", "heroSaveDatas", 0x88),
+    _field("mailSaveDatas", "SerializedMailData", "mailSaveDatas", 0x90),
+    _field("attributeSaveDatas", "List<AttributeSaveData>", "attributeSaveDatas", 0x98),
+    _field("PetSaveData", "List<PetSaveData>", "PetSaveData", 0xA0),
+    _field("RuneSaveData", "List<RuneSaveData>", "RuneSaveData", 0xA8),
+    _field("inventorySaveDatas", "List<InventorySaveData>", "inventorySaveDatas", 0xB0),
+    _field("stashSaveDatas", "List<StashSaveData>", "stashSaveDatas", 0xB8),
+    _field("materialStashSaveDatas", "List<MaterialStashSaveData>", "materialStashSaveDatas", 0xC0),
+    _field("itemSaveDatas", "List<ItemSaveData>", "itemSaveDatas", 0xF8),
+    _field("relicEquipSaveData", "RelicEquipSaveData", "relicEquipSaveData", 0x100),
+    _field("aggregateSaveDatas", "List<AggregateSaveData>", "aggregateSaveDatas", 0x108),
 ])
 
 # Body of a build with an INSERTION NOT accommodated by offsets.py: at the offset offsets.py tracks as
-# CURRENCIES (0x60 since 1.3.2) the dump has the INTRUDING field `BoxBucketUseBoxList`, and the real
-# currency list shifted to 0x70 (untracked). It is the EXACT 1.00.12/…/1.3.2 class of bug — a field
+# CURRENCIES (0x80 since 1.4.0) the dump has the INTRUDING field `BoxBucketUseBoxList`, and the real
+# currency list shifted to 0x90 (untracked). It is the EXACT 1.00.12/…/1.3.2 class of bug — a field
 # present at the tracked offset let the presence-only check go green. The other tracked offsets still
 # hold the right field (only CURRENCIES trips → proves the name-check, not a wholesale shift).
 _PSD_SHIFTED = "".join([
     _field("commonSaveData", "CommonSaveData", "commonSaveData", 0x10),
-    _field("backendPostList", "List<BackendPostSaveData>", "backendPostList", 0x50),
-    _field("BoxBucketUseBoxList", "List<int>", "BoxBucketUseBoxList", 0x60),  # intruder where CURRENCIES goes
-    _field("heroSaveDatas", "List<HeroSaveData>", "heroSaveDatas", 0x68),
-    _field("currenySaveDatas", "List<CurrencySaveData>", "currenySaveDatas", 0x70),  # real currency, shifted
-    _field("attributeSaveDatas", "List<AttributeSaveData>", "attributeSaveDatas", 0x78),
-    _field("RuneSaveData", "List<RuneSaveData>", "RuneSaveData", 0x88),
-    _field("inventorySaveDatas", "List<InventorySaveData>", "inventorySaveDatas", 0x90),
-    _field("stashSaveDatas", "List<StashSaveData>", "stashSaveDatas", 0x98),
-    _field("itemSaveDatas", "List<ItemSaveData>", "itemSaveDatas", 0xC0),
-    _field("aggregateSaveDatas", "List<AggregateSaveData>", "aggregateSaveDatas", 0xD0),
+    _field("pendingExtraDungeonReward", "ExtraDungeonRewardReceipt", "pendingExtraDungeonReward", 0x60),
+    _field("goldDungeonProgress", "GoldDungeonProgressSaveData", "goldDungeonProgress", 0x68),
+    _field("backendPostList", "List<BackendPostSaveData>", "backendPostList", 0x70),
+    _field("BoxBucketUseBoxList", "List<int>", "BoxBucketUseBoxList", 0x80),  # intruder where CURRENCIES goes
+    _field("heroSaveDatas", "List<HeroSaveData>", "heroSaveDatas", 0x88),
+    _field("currenySaveDatas", "List<CurrencySaveData>", "currenySaveDatas", 0x90),  # real currency, shifted
+    _field("attributeSaveDatas", "List<AttributeSaveData>", "attributeSaveDatas", 0x98),
+    _field("RuneSaveData", "List<RuneSaveData>", "RuneSaveData", 0xA8),
+    _field("inventorySaveDatas", "List<InventorySaveData>", "inventorySaveDatas", 0xB0),
+    _field("stashSaveDatas", "List<StashSaveData>", "stashSaveDatas", 0xB8),
+    _field("itemSaveDatas", "List<ItemSaveData>", "itemSaveDatas", 0xF8),
+    _field("aggregateSaveDatas", "List<AggregateSaveData>", "aggregateSaveDatas", 0x108),
 ])
 
 
@@ -247,6 +252,18 @@ class TestEndToEndSyntheticDump:
         rc, out = _run_main(tmp_path, body)
         assert rc == 0, out
         assert "StageCache" in out and "not found by name" not in out.split("StageCache")[1].split("\n")[0]
+
+    def test_static_class_fields_are_checked(self, tmp_path):
+        # `Plaguelands` is a C# STATIC class: offsets.py tracks its static-fields block (CONTROLLER).
+        # The parser used to drop every `static` field, so the check said "NO FIELD" on EVERY build
+        # (the preflight could never exit 0). Keep static fields for a static class only.
+        from config import offsets as O
+        body = _PSD_OK + ("\n}\npublic static class zt.Plaguelands // TypeDefIndex: 1087\n{\n\t// Fields\n"
+                          "\tpublic static Dictionary<int, zt.ye> bwtd; // 0x0\n"
+                          f"\tpublic static zt.PlaguelandsController bwtf; // 0x{O.Plaguelands.CONTROLLER:X}\n")
+        rc, out = _run_main(tmp_path, body)
+        assert rc == 0, out
+        assert "Plaguelands.CONTROLLER" not in out   # no ✗ line for it
 
     def test_struct_grew_past_stride_exits_nonzero(self, tmp_path):
         # 1.3.2: ItemEnchantSaveData gained `string EnchantVersion @0x20`. With STRIDE left at 0x1C every

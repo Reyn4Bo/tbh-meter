@@ -6,6 +6,7 @@ Free functions taking (reader, ...). Faithfully ported from the monolith. The sa
 from config.offsets import (PlayerSaveData, CurrencySaveData, HeroSaveData,
                             CommonSaveData, GOLD_KEY)
 from game.build import read_live_party
+from game.side_content import is_side_content
 
 
 def read_gold(reader, psd):
@@ -95,3 +96,14 @@ def pick_live_csd(reader, cands, stage_info=None):
         if rank > best_rank:
             best_rank, best = rank, a
     return best
+
+
+def save_stage_key(reader, csd):
+    """The save's currentStageKey — the FALLBACK stage when no live monster names one — or None.
+
+    A SIDE-CONTENT key is refused (None): 1.4.0 sets currentStageKey to the side stage when it pays out and
+    leaves it there after the player is back on the campaign (live: still the last sanctuary key while
+    farming 3-9), so adopting it would open a phantom side run. Side stages are only learned from live
+    monsters (game.models.live_stage_key)."""
+    key = reader.ri32(csd + CommonSaveData.CURRENT_STAGE_KEY) if csd else None
+    return None if is_side_content(key) else key

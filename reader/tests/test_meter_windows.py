@@ -7,6 +7,7 @@ from config.offsets import Array, Class, EStageType, List, StageInfoData
 from meter_windows import (BOX_KEY_BY_TIER, CACHE_FMT, PENDING_CLOSE_GRACE,
                            _absorb_drop, _drop_counts, _flush_pending_rec,
                            _new_pending, _pick_list_singleton, _read_calib,
+                           _refresh_pending_damage,
                            _read_catalogs, _seed_path, _stage_info_ok,
                            _suffix_int, _valid_list_size)
 from tests.conftest import MockReader
@@ -168,6 +169,22 @@ class TestReadCatalogs:
         mem = _write_stage_row({}, 0x1000, sk=4319, st=EStageType.CONTAMINACTBOSS,
                                wa=0, wm=0, act=3, sno=10, diff=3)
         assert self._catalogs(mem, [0x1000]) == {4319: (3, 10, 0, 3, 0)}
+
+    def test_1_4_0_boss_only_side_content_kept_with_zero_horde(self):
+        # 1.4.0: rifts (CRACK/DEEPCRACK), the material dungeon and the guild boss have WaveAmount 0 in the
+        # game table — without the boss-only exemption their 22 stages fell out of the catalog ("?" mode).
+        rows = ((301140, EStageType.CRACK, 3, 11, 1), (302190, EStageType.DEEPCRACK, 3, 12, 3),
+                (401111, EStageType.MATERIALDUNGEON, 3, 13, 0), (501003, EStageType.GUILDBOSS, 23, 5, 3))
+        for sk, st, act, sno, diff in rows:
+            mem = _write_stage_row({}, 0x1000, sk=sk, st=st, wa=0, wm=0, act=act, sno=sno, diff=diff)
+            assert self._catalogs(mem, [0x1000]) == {sk: (act, sno, 0, diff, 0)}, st
+
+    def test_gold_dungeon_needs_waves(self):
+        # GOLDDUNGEON has real horde waves (3 x 11): kept by the wave rule, NOT exempt as boss-only.
+        ok = _write_stage_row({}, 0x1000, sk=402111, st=EStageType.GOLDDUNGEON, wa=3, wm=11, act=3, sno=14, diff=0)
+        assert self._catalogs(ok, [0x1000]) == {402111: (3, 14, 33, 0, 11)}
+        nowave = _write_stage_row({}, 0x1000, sk=402111, st=EStageType.GOLDDUNGEON, wa=0, wm=0, act=3, sno=14, diff=0)
+        assert self._catalogs(nowave, [0x1000]) == {}
 
     def test_plague_stage_needs_waves(self):
         # PLAGUE has horde waves: kept by the normal wave rule, NOT by the boss-only exemption.
@@ -347,6 +364,38 @@ class TestNewPending:
         a["absorbed"].append({"box_key": 920001, "monster_type": 1})
         b = _new_pending({}, "b.json", 0.0)
         assert b["absorbed"] == []
+
+
+class TestRefreshPendingDamage:
+    """A pending SUCCESS re-diffs its own stage's plugin counters at flush: the run's last hits, written after the
+    close, are picked up — but only when the live run is KNOWN to be on another stage."""
+
+    @staticmethod
+    def _snap(stage_dmg, started=1):
+        e = {"damage": stage_dmg, "hits": 1, "crits": 0, "crit_damage": 0.0, "base_attack_damage": 0.0,
+             "by_type": {}, "by_attribute": {}}
+        return {"started": started, "heroes": {}, "taken": {}, "stages": {401143: {601: e}}}
+
+    def _pending(self):
+        rec = {"hero_damage": {"ok": True, "value": {"601": {"damage": 27.0}}}}
+        return _new_pending(rec, "x.json", 0.0, combat={"start": self._snap(0.0), "stage_key": 401143})
+
+    def test_late_hits_recovered_when_next_run_is_elsewhere(self):
+        p = self._pending()
+        assert _refresh_pending_damage(p, self._snap(100.0), 103010)
+        assert p["rec"]["hero_damage"]["value"]["601"]["damage"] == 100.0
+
+    def test_same_or_unknown_next_stage_keeps_the_close_value(self):
+        for live in (401143, None):
+            p = self._pending()
+            assert not _refresh_pending_damage(p, self._snap(100.0), live)
+            assert p["rec"]["hero_damage"]["value"]["601"]["damage"] == 27.0
+
+    def test_no_usable_snapshot_keeps_the_close_value(self):
+        for snap in (None, {**self._snap(100.0), "stages": None}, self._snap(100.0, started=2)):
+            p = self._pending()
+            assert not _refresh_pending_damage(p, snap, 103010)
+        assert not _refresh_pending_damage(_new_pending({}, "x.json", 0.0), self._snap(1.0), 103010)
 
 
 class TestAbsorbDrop:

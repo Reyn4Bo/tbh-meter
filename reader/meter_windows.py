@@ -30,7 +30,7 @@ import traceback
 from config.offsets import (List, Array, Class, MonsterSpawnManager, LogManager,
                             StageInfoData, StageClearLog, StageFailedLog, GetBoxLog,
                             HeroDieLog, ResurrectionLog, EMonsterLogType,
-                            CommonSaveData, ItemInfoData, HeroInfoData, EStageDifficulty,
+                            ItemInfoData, HeroInfoData, EStageDifficulty,
                             EStageType, name_map)
 from shared.memory import Reader, regions, find_pid, open_process, close, process_image_path
 from shared.utils import tee_stdio, resource_path, init_diag_log, diag
@@ -45,11 +45,12 @@ from metrics.gold import (resolve_combat_gold_klass, combat_gold_klass_ok,
 from metrics import xp
 from metrics.dps import DpsTracker
 from metrics.progress import stage_total_mobs, wave_reduction
-from metrics.combat import read_combat, run_damage, run_taken
+from metrics.combat import read_combat, read_combat_after, run_damage, run_damage_staged, run_taken
 from metrics.pollution import PollutionReader
 from game import build, save
 from game.models import (live_monsters as read_live_monsters, live_stage_key as read_live_stage_key,
                          log_stage as read_log_stage, stage_kills as read_stage_kills)
+from game.side_content import is_side_content, read_reward_receipt, ReceiptWatcher
 
 TARGETS = ["MonsterSpawnManager", "LogManager", "StageClearLog", "StageFailedLog",
            "GetBoxLog", "HeroDieLog", "ResurrectionLog",
@@ -102,7 +103,7 @@ PENDING_CLOSE_GRACE = 3.0
 # reader only logs/diags `partial`; the converter is the persisted spec). See docs/invariants/run-lifecycle.
 PARTIAL_CAPTURE_MIN = 0.95
 
-GAME_VERSION = "1.3.2"   # FALLBACK: the GameAssembly.dll build the reader was made against; the INSTALLED version comes from the game's Version.txt (_detect_game_version)
+GAME_VERSION = "1.4.3"   # FALLBACK: the GameAssembly.dll build the reader was made against; the INSTALLED version comes from the game's Version.txt (_detect_game_version)
 # raw/<id>.json: the LIVE format the reader emits (1 file per run). Bump ONLY when the SHAPE of the
 # output changes — NOT per game build (re-seed/address doesn't count). The converter (app) dispatches
 # on this value. Mirrors app/src/shared/raw-types.ts::RawRunV2. See [[invariants/schema-versioning]].
@@ -366,7 +367,7 @@ def build_raw_record(*, ts_ms, run_outcome, game_version, duration,
                      mobs, total_damage, clear_time,
                      gold, gold_ok, gold_source, xp_gained, xp_ok, xp_source,
                      drops, heroes, heroes_ok, runes, inventory, stash, hero_damage=None,
-                     hero_taken=None):
+                     hero_taken=None, reward=None):
     """Builds the RAW v2 record (raw/<id>.json) from ALREADY-read values — RAW observation, NO
     deriving (dps/rates/labels/partial/skip/status are the CONVERTER's job, app). Each DATA field goes
     in an ok/err envelope (shared.envelope) so the converter can distinguish "didn't-read" from "read zero"
@@ -420,6 +421,13 @@ def build_raw_record(*, ts_ms, run_outcome, game_version, duration,
         # damage TAKEN per victim hero (plugin >= 0.4; {} with an older plugin), same envelope rule.
         "hero_taken": (ok({str(k): v for k, v in hero_taken.items()}) if hero_taken is not None
                        else err("combat plugin not running")),
+        # Side-content payout (1.4.0): the reward RECEIPT that closed the run (game.side_content.RewardReceipt) —
+        # the boxes the dungeon/rift paid out, which no GetBoxLog reports. ok(None) = no receipt (every other
+        # run): an absence, not a failed read. Its gold is already IN gold_gained (close_run adds it).
+        # Additive WITHOUT a RAW_SCHEMA_VERSION bump (an older app ignores it).
+        "reward": ok(None if reward is None else {
+            "stage_key": reward.stage_key, "box_key": reward.box_key,
+            "box_count": reward.box_count, "gold": reward.gold}),
     }
 
 
@@ -679,6 +687,29 @@ def _should_skip_run(measured, clear_time, stage):
     return max(measured, clear_time or 0) < 30 and stage != 10
 
 
+def _side_switch_in_grace(old_key, new_key, mobs):
+    """Inside the adopt grace a new stage key normally just REPLACES the run's (auto-advance after a clear:
+    nothing was played on the old key yet). Entering or leaving SIDE CONTENT that early is a real switch
+    once the run already killed something: close the old run instead of folding it into the side run
+    (live 1.4.0: back from the smelter, straight into the sanctuary — the farm wave inflated the sanctuary
+    run's mobs/damage/gold, and its kill-counter reset then 'restarted' it as abandoned)."""
+    return bool(old_key is not None and new_key != old_key and mobs > 0
+                and (is_side_content(new_key) or is_side_content(old_key)))
+
+
+def _kill_gain(prev, kills):
+    """Kills added to StageManager.STAGE_KILLS since the previous tick (0 on a drop/reset or a bad read)."""
+    return kills - prev if prev is not None and kills is not None and kills > prev else 0
+
+
+def _switch_outcome(stage_key, side_kills, total):
+    """Status of a run closed by a stage SWITCH: 'abandoned', except a side stage whose kill counter reached
+    its total while it was the live stage — 'success'. The Soulstone Altar (GUILDBOSS) writes no clear log
+    and no reward receipt (live 1.4.0): its boss dying (STAGE_KILLS 0→1) is the only trace of the win. A boss
+    that merely despawns (time out) never ticks the counter, so it stays 'abandoned'."""
+    return "success" if is_side_content(stage_key) and total and side_kills >= total else "abandoned"
+
+
 def _is_partial(status, clear_time, measured, total_damage):
     """PARTIAL capture: the meter joined a run already in progress (< PARTIAL_CAPTURE_MIN of the
     official clear, i.e. <95%) -> undercount. Gated on clear_time>=30 so x-10 runs (boss, seconds)
@@ -725,15 +756,39 @@ def _drop_counts(drops, absorbed=None):
     return dc
 
 
-def _new_pending(rec, path, now):
+def _new_pending(rec, path, now, combat=None):
     """Builds the pending-close state that a SUCCESS creates: the COMPLETE record + where
     to write it + the flush deadline (now + PENDING_CLOSE_GRACE) + the FRESH list of post-close
     absorbed chests (only those go into the live count; inheriting a prior close's list
     would re-attribute a chest — the very bug). SINGLE SOURCE of the shape: close_run AND the tests
     use this constructor (a hand-mirrored shape in the tests would let it drift silently).
-    Pure/testable (now comes in as a parameter)."""
+    Pure/testable (now comes in as a parameter). `combat` = {"start": the run's plugin baseline, "stage_key"}
+    for _refresh_pending_damage (None = nothing to refresh)."""
     return {"rec": rec, "path": path,
-            "deadline": now + PENDING_CLOSE_GRACE, "absorbed": []}
+            "deadline": now + PENDING_CLOSE_GRACE, "absorbed": [], "combat": combat}
+
+
+def _refresh_pending_damage(pending, snap, live_stage):
+    """Re-diff a PENDING success record's per-hero damage against a LATER plugin snapshot, on its own stage only.
+
+    The plugin writes every 250 ms, so the hits that end a run often aren't in the file when the run closes —
+    a 1.2 s Resource Sanctuary kept 27% of its damage (live 1.4.3). With per-stage counters (plugin ≥0.6.0) a
+    later read of the SAME stage's bucket picks those hits up without taking anything from the next run, as long
+    as the next run is KNOWN to be on another stage (`live_stage` set and != the record's). A same-stage replay
+    would feed its own first hits into the bucket, and a next run that hasn't adopted its stage yet (None) might
+    be one — both are skipped, keeping the close-time value (complete or short, never inflated).
+    True when the record was updated. never-raises."""
+    try:
+        c = (pending or {}).get("combat")
+        if not c or c.get("stage_key") is None or live_stage is None or live_stage == c["stage_key"]:
+            return False
+        hd = run_damage_staged(c.get("start"), snap, c["stage_key"])
+        if hd is None:
+            return False
+        pending["rec"]["hero_damage"] = ok({str(k): v for k, v in hd.items()})
+        return True
+    except Exception:
+        return False
 
 
 def _flush_pending_rec(pending):
@@ -751,7 +806,12 @@ def _flush_pending_rec(pending):
 
 
 # StageInfoData types with NO horde waves (boss only): they enter the catalog with horde=0.
-BOSS_ONLY_STAGE_TYPES = frozenset({EStageType.ACTBOSS, EStageType.CONTAMINACTBOSS})
+# 1.4.0 added four more (WaveAmount 0 in the game table): the rifts (CRACK/DEEPCRACK), the material
+# dungeon and the guild boss. GOLDDUNGEON has real waves (3 x 11) and passes the horde gate as is.
+BOSS_ONLY_STAGE_TYPES = frozenset({
+    EStageType.ACTBOSS, EStageType.CONTAMINACTBOSS,
+    EStageType.CRACK, EStageType.DEEPCRACK, EStageType.MATERIALDUNGEON, EStageType.GUILDBOSS,
+})
 
 
 def _read_catalogs(reader, inst):
@@ -1196,6 +1256,8 @@ def run(hz, output_dir, debug=False):
                 "party_slots": build.read_party_slots(reader, sm, hero_cat),
                 # The run's deaths/revives/who-killed (heroKey-keyed; from the HeroDie/Resurrection logs).
                 "deaths": {}, "revives": {}, "killers": {},
+                # STAGE_KILLS increments seen while a SIDE stage was this run's live stage (_switch_outcome).
+                "side_kills": 0,
                 "stage_key": None, "adopt_until": time.time() + 3.0}
 
     R = new_run()
@@ -1216,14 +1278,20 @@ def run(hz, output_dir, debug=False):
     log_cursor = LogScanCursor()
     _seed_read, _seed_size = _loglist_size_reader()
     log_cursor.seed(_seed_read, _seed_size, LOG_SCAN_CAP)
-    last_alive = 0
+    # Side content (1.4.0) ends on the save's reward RECEIPT, not a log entry (game/side_content.py). The
+    # live save is re-picked by the 1s snapshot; the watcher is seeded so a receipt already pending at attach
+    # is not replayed as a close.
+    psd = _psd
+    receipts = ReceiptWatcher()
+    receipts.seed(read_reward_receipt(reader, psd))
     reload_det = StageReloadDetector()   # manual restart of the same stage (StageManager.STAGE_KILLS drop)
+    last_kills = None   # previous tick's STAGE_KILLS (side-stage kill counting, _kill_gain)
     dead_reads = 0      # consecutive failing reads = game closed/restarted (re-attach)
     last_snap = 0.0
     last_refresh = 0.0
     REFRESH = 1.0
     # "live" variables read in the loop (also used at close)
-    cur_key = reader.ri32(csd + CommonSaveData.CURRENT_STAGE_KEY) if csd else None
+    cur_key = save.save_stage_key(reader, csd)
     total_mobs = None
     stage_lbl = "?"
     mode_txt = "?"
@@ -1245,13 +1313,21 @@ def run(hz, output_dir, debug=False):
         # a regression — today it would already be on disk); and run()'s finally (Ctrl+C/exception).
         # never-raises (_flush_pending_rec).
         nonlocal pending
+        # Last chance for the run's late plugin hits (per-stage counters; see _refresh_pending_damage).
+        if pending is not None:
+            _refresh_pending_damage(pending, read_combat(pid=game_pid), R.get("stage_key") if R else None)
         _flush_pending_rec(pending)
         pending = None
 
-    def close_run(status, stage_key, e=None):
+    def close_run(status, stage_key, e=None, reward=None):
         # Close the current run with a status (success/fail/abandoned), record it and restart.
         # stage_key = the stage that WAS being played (in the abandoned case, the old one).
+        # reward = the side-content RewardReceipt that ended the run (success, no log entry `e`).
         nonlocal R, run_num, gold_klass, pending
+        if status == "success":
+            # the boss's killing blow: it can leave unpaired with the kill counter (reset on the clear tick)
+            R["dps"].confirm_close(time.time())   # the loop feeds the tracker time.time() stamps
+            R["mobs"] = R["dps"].kills
         # Flush the pending one BEFORE assembling the new record: two closes within the window
         # (e.g. clear → abandon at the grace expiry) come out in ORDER on disk and there are never
         # two pending. In the common case (no pending) it's a no-op.
@@ -1259,7 +1335,7 @@ def run(hz, output_dir, debug=False):
         si = stage_info.get(stage_key)
         act = si[0] if si else None
         stage = si[1] if si else None
-        total = stage_total_mobs(si, R.get("wave_reduction", 0))
+        total = stage_total_mobs(si, R.get("wave_reduction", 0), stage_key)
         mode = DIFF_NAMES.get(si[3], "?") if si else "?"
         clear_time = 0
         wave_now = wave_tot = None
@@ -1295,6 +1371,11 @@ def run(hz, output_dir, debug=False):
             # gold_ok=False -> the envelope marks err and the converter degrades the run, honestly.
             gold_ok = save_delta is not None
             gold_gain, ge_src = (save_delta if gold_ok else 0), "save"
+        # Gold Smelter: its payout goes straight to the wallet, OUTSIDE the combat-gold aggregate (live 1.4.0:
+        # combat gold flat for the whole run) — the receipt's Gold is the only per-run record of it. Added on
+        # top of the combat delta (the other kinds pay 0 here; their gold drops through combat as usual).
+        if reward is not None and reward.gold and gold_ok:
+            gold_gain += reward.gold
         # PARTIAL capture: the meter joined a run already in progress (saw < 95% of the official clear) ->
         # damage/gold/xp undercounted. An EXPLICIT flag so the app discards by the flag, instead of inferring
         # "partial" from gold==0 (which silently hid COMPLETE runs whenever the live gold read
@@ -1425,6 +1506,8 @@ def run(hz, output_dir, debug=False):
             head = f"measured {measured:.0f}s  wave {wave_now}/{wave_tot}"
         else:
             head = f"measured {measured:.0f}s  (partial)"
+        if reward is not None:
+            head += f"  reward {reward.box_count}x box {reward.box_key} + gold {fmt(reward.gold)}"
         n_deaths = sum(R["deaths"].values())
         # degraded party (live off the WHOLE run): heroes becomes `err` in the raw -> the converter seals the run
         # `degraded` (doesn't count; shows in the app, flagged). The line gets a ⚠ in meter.log
@@ -1451,7 +1534,9 @@ def run(hz, output_dir, debug=False):
         # dps/rates/partial/mode/stage-string/totals (the converter derives them). Read fields go
         # in an ok/err envelope. The `dps`/`partial` above are only for the summary/live; they do NOT enter here.
         ts_ms = int(time.time() * 1000)   # id = END timestamp in ms (the run's identity; no session/counter)
-        _combat_end = read_combat(pid=game_pid)   # optional combat plugin snapshot at close (None = absent)
+        # Optional combat-plugin snapshot (None = absent): the first one taken AFTER this close (waits ≤0.6 s), so
+        # the run's last hits are in it; the next run starts on the SAME snapshot (read_combat_after).
+        _combat_end = read_combat_after(ts_ms, pid=game_pid)
         rec = build_raw_record(
             ts_ms=ts_ms, run_outcome=status,
             game_version=game_version, duration=measured,
@@ -1463,15 +1548,17 @@ def run(hz, output_dir, debug=False):
             drops=R["drops"], heroes=heroes_out, heroes_ok=(not party_degraded),
             runes=runes, inventory=inventory, stash=stash,
             # per-hero damage of THIS run from the optional combat plugin (None = plugin absent → err)
-            hero_damage=run_damage(R.get("combat_start"), _combat_end),
-            hero_taken=run_taken(R.get("combat_start"), _combat_end))
+            hero_damage=run_damage(R.get("combat_start"), _combat_end, stage_key),
+            hero_taken=run_taken(R.get("combat_start"), _combat_end),
+            reward=reward)
         rec_path = os.path.join(raw_dir, f"{rec['id']}.json")   # raw/<ts_ms>.json (id = ts in ms)
         if status == "success":
             # SUCCESS pends instead of writing NOW: the clear's boss box (GetBoxLog mt=1/2)
             # arrives ~0.6s later, in another LOG_LIST growth — the loop absorbs it into the pending
             # rec (_absorb_drop) and the flush goes out on the deadline/next close/re-attach/exit.
             # The record is COMPLETE (id = ts_ms of now); only the write is deferred.
-            pending = _new_pending(rec, rec_path, time.time())
+            pending = _new_pending(rec, rec_path, time.time(),
+                                   combat={"start": R.get("combat_start"), "stage_key": stage_key})
         else:
             # fail/abandoned: a boss box only trails a clear → write immediately, as always.
             _write_atomic(rec_path, json.dumps(rec, ensure_ascii=False))
@@ -1488,6 +1575,16 @@ def run(hz, output_dir, debug=False):
             gold_klass = gk or resolve_combat_gold_klass(reader, psd_list)
         run_num += 1   # local console/log counter (doesn't persist; the run's identity is the timestamp)
         R = new_run()
+        if _combat_end is not None:
+            R["combat_start"] = _combat_end   # the boundary: this run ends and the next starts on ONE snapshot
+
+    def close_switched():
+        # Close the open run on a stage switch/reload (no clear/fail log): 'abandoned', or 'success' for a side
+        # stage whose boss died (_switch_outcome). BOTH switch paths go through here — the adopt-grace one too:
+        # a 0.6s altar kill leaves inside its own 3s grace (live 1.4.2, closed 'abandoned' before this).
+        sk = R["stage_key"]
+        close_run(_switch_outcome(sk, R["side_kills"],
+                                  stage_total_mobs(stage_info.get(sk), R.get("wave_reduction", 0), sk)), sk)
 
     try:
         while True:
@@ -1559,9 +1656,11 @@ def run(hz, output_dir, debug=False):
                                 # interrupted run's history isn't replayed as clears.
                                 _rs_read, _rs_size = _loglist_size_reader()
                                 log_cursor.seed(_rs_read, _rs_size, LOG_SCAN_CAP)
-                                last_alive = 0
                                 reload_det.reset()
-                                cur_key = reader.ri32(csd + CommonSaveData.CURRENT_STAGE_KEY) if csd else None
+                                last_kills = None
+                                cur_key = save.save_stage_key(reader, csd)
+                                psd = save.pick_live_psd(reader, psd_list)
+                                receipts.seed(read_reward_receipt(reader, psd))
                                 dead_reads = 0
                                 print(f"[ok] re-attached (game version {game_version}"
                                       + ("" if gv else " (fallback — Version.txt unreadable)") + "). "
@@ -1573,13 +1672,15 @@ def run(hz, output_dir, debug=False):
             # Orchestrated DPS: reads the mobs in a BATCH (game.models.live_monsters via Reader) and
             # delegates to metrics.dps.DpsTracker — damage = Σ HP drop + finishing blow, the 5s window
             # and total live in the tracker (reset per run via new_run). Here only what's the
-            # meter's: kill count (drop in the live count) and the smoothed DPS for the screen.
+            # meter's: the smoothed DPS for the screen. The kill count is the tracker's: a vanished monster is
+            # a kill only when the stage kill counter pairs with it (a stage switch/wipe DESPAWNS monsters).
+            # Side content doesn't count kills (counter stays 0) → kills=None there: every vanish is a kill.
+            # cur_key is the previous tick's live stage here (updated just below) — the stage those mobs were on.
+            kills = read_stage_kills(reader, sm)
             dps_t = R["dps"]
-            dps_t.update(read_live_monsters(reader, msm), now)
-            alive = dps_t.alive
-            if alive < last_alive:
-                R["mobs"] += (last_alive - alive)
-            last_alive = alive
+            dps_t.update(read_live_monsters(reader, msm), now,
+                         kills=None if is_side_content(cur_key) else kills)
+            R["mobs"] = dps_t.kills
             dps_live = dps_t.dps(now)
 
             if now - last_refresh >= REFRESH:
@@ -1594,17 +1695,21 @@ def run(hz, output_dir, debug=False):
             if live_sk:
                 cur_key = live_sk
             elif cur_key is None and csd:
-                cur_key = reader.ri32(csd + CommonSaveData.CURRENT_STAGE_KEY)
+                cur_key = save.save_stage_key(reader, csd)
             _si = stage_info.get(cur_key)
             # horde (minus the rune-removed waves) + 1 boss — StageInfoData counts only the horde mobs
-            total_mobs = stage_total_mobs(_si, R.get("wave_reduction", 0))
+            total_mobs = stage_total_mobs(_si, R.get("wave_reduction", 0), cur_key)
             stage_lbl = f"{_si[0]}-{_si[1]}" if _si else "?"
             mode_txt = DIFF_NAMES.get(_si[3], "?") if _si else "?"
 
             # Manual RESTART of the SAME stage: the per-stage kill counter DROPS when the stage reloads.
             # It ALSO drops on a clear/fail, so the detector only confirms a drop that no clear/fail log
-            # explains within STAGE_RELOAD_CONFIRM (cancel() after the log scan below).
-            reloaded = reload_det.update(read_stage_kills(reader, sm), now)
+            # explains within STAGE_RELOAD_CONFIRM (cancel() after the log scan below). `kills` read above.
+            reloaded = reload_det.update(kills, now)
+            if is_side_content(R["stage_key"]) and cur_key == R["stage_key"]:
+                R["side_kills"] += _kill_gain(last_kills, kills)
+            if kills is not None:
+                last_kills = kills
 
             # close by LOG: StageClearLog (success) or StageFailedLog (fail). Detection of which
             # entries are NEW is rotation-aware (LogScanCursor, by OBJECT POINTER): the LOG_LIST is
@@ -1666,6 +1771,20 @@ def run(hz, output_dir, debug=False):
             if closed:
                 reload_det.cancel()   # the kill-counter drop (if any) was this clear/fail, not a restart
 
+            # END of a SIDE-CONTENT run (rift/sanctuary/smelter/altar): no StageClearLog exists for them — the
+            # save's reward receipt appearing IS the success (once per payout: ReceiptWatcher). Only when it
+            # names the open run's stage; otherwise the switch below closes it as before. After it, the stage
+            # key is re-learned from live monsters (cur_key None) — the stale side key must not be re-adopted.
+            receipt = receipts.update(read_reward_receipt(reader, psd))
+            if receipt is not None and not closed:
+                if R["stage_key"] == receipt.stage_key:
+                    close_run("success", receipt.stage_key, reward=receipt); closed = True
+                    reload_det.cancel()
+                    cur_key = None
+                else:
+                    print(f"\n[side] reward receipt for stage {receipt.stage_key} ignored — "
+                          f"open run is on {R['stage_key']}")
+
             # Pending-close expired (GRACE elapsed with no more boss box) → flush and clear. AFTER
             # the LOG_LIST scan on purpose: a boss box surfacing on the SAME tick the
             # deadline expires still gets absorbed (effective window = GRACE + ≤1 tick,
@@ -1678,6 +1797,14 @@ def run(hz, output_dir, debug=False):
             # adopt the stage during the initial grace (handles auto-replay/advance post-clear)
             if cur_key is not None and cur_key in stage_info and (
                     R["stage_key"] is None or now < R["adopt_until"]):
+                if R["stage_key"] is not None and cur_key != R["stage_key"]:
+                    # Stage changed INSIDE the grace: the kill-counter reset that follows is this switch's,
+                    # not a manual restart. And entering/leaving SIDE CONTENT is a real switch even this early
+                    # (back from a dungeon, straight into the next one): close what was played instead of
+                    # folding it into the side run (live 1.4.0: a farm wave inflated a sanctuary run).
+                    reload_det.cancel()
+                    if not closed and _side_switch_in_grace(R["stage_key"], cur_key, R["mobs"]):
+                        close_switched(); closed = True
                 R["stage_key"] = cur_key
             # END by RESTART/switch without clear/fail: a confirmed kill-counter drop (reload of the same
             # stage) OR the live stage key changed (stage switch). Once the grace is past, abandon and restart.
@@ -1685,7 +1812,8 @@ def run(hz, output_dir, debug=False):
                 switched = (cur_key is not None and cur_key in stage_info
                             and cur_key != R["stage_key"])
                 if reloaded or switched:
-                    close_run("abandoned", R["stage_key"])
+                    close_switched()
+                    reload_det.cancel()   # a switch's kill-counter reset must not confirm as a restart later
 
             elapsed = int(now - R["start"])
             mtxt = f"{R['mobs']}/{total_mobs}" if total_mobs else str(R["mobs"])
@@ -1774,7 +1902,7 @@ def run(hz, output_dir, debug=False):
                 _cs = read_combat(pid=game_pid)
                 if R.get("combat_start") is None and _cs is not None:
                     R["combat_start"] = _cs
-                live_damage = run_damage(R.get("combat_start"), _cs)
+                live_damage = run_damage(R.get("combat_start"), _cs, R["stage_key"])
                 # A DEAD hero leaves the live HeroList until it revives — keep its last-known progress/stats
                 # this run (level badge + resist tooltip stay) and flag it in party_dead for the overlay.
                 live_stats = build.carry_last_known(live_stats, R["last_stats"], party_keys)

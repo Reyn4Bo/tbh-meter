@@ -2,7 +2,10 @@
 The reader only READS the plugin's file (memory stays read-only); every failure degrades to None."""
 import json
 
-from metrics.combat import FORMAT_VERSION, STALE_MS, read_combat, run_damage, run_taken
+import time
+
+from metrics.combat import (FORMAT_VERSION, STALE_MS, read_combat, read_combat_after, run_damage,
+                            run_damage_staged, run_taken)
 
 NOW = 1_800_000_000_000
 
@@ -65,12 +68,94 @@ class TestReadCombat:
         assert set(s["heroes"]) == {301}
 
 
-def _snap(started=111, heroes=None, taken=None):
+def _snap(started=111, heroes=None, taken=None, stages=None):
     def m(d):
         return {int(k): {**_acc(**v), "by_type": {int(a): b for a, b in v.get("by_type", {}).items()},
                          "by_attribute": {int(a): b for a, b in v.get("by_attr", {}).items()}}
                 for k, v in (d or {}).items()}
-    return {"started": started, "total": 0.0, "heroes": m(heroes), "taken": m(taken)}
+    return {"started": started, "total": 0.0, "heroes": m(heroes), "taken": m(taken),
+            "stages": None if stages is None else {int(sk): m(h) for sk, h in stages.items()}}
+
+
+class TestReadStages:
+    """Plugin ≥0.6.0 also writes `stages` = dealt damage per TARGET stage key ({total, heroes})."""
+
+    def test_stages_parsed(self, tmp_path):
+        path = _write(tmp_path, stages={"401143": {"total": _acc(90.0), "heroes": {"601": _acc(90.0, 3)}},
+                                        "0": {"heroes": {"601": _acc(1.0)}}, "x": {}})
+        snap = read_combat(path, pid=4242, now_ms=NOW)
+        assert list(snap["stages"]) == [401143]                 # bad keys dropped
+        assert snap["stages"][401143][601]["damage"] == 90.0
+
+    def test_pre_0_6_plugin_has_no_stages(self, tmp_path):
+        assert read_combat(_write(tmp_path), pid=4242, now_ms=NOW)["stages"] is None
+
+
+class TestReadCombatAfter:
+    """The run boundary = the first plugin snapshot taken at/after the close (the plugin writes every 250 ms)."""
+
+    def _fake(self, tmp_path, monkeypatch, writes):
+        """Each sleep() lets the 'plugin' write its next snapshot (ts values in `writes`)."""
+        now_ms = int(time.time() * 1000)
+        seq = iter(writes)
+        path = _write(tmp_path, ts=now_ms + next(seq))
+        clock = {"t": 0.0}
+
+        def sleep(s):
+            clock["t"] += s
+            nxt = next(seq, None)
+            if nxt is not None:
+                _write(tmp_path, ts=now_ms + nxt)
+        return path, now_ms, (lambda: clock["t"]), sleep
+
+    def test_waits_for_a_write_after_the_close(self, tmp_path, monkeypatch):
+        path, t0, clock, sleep = self._fake(tmp_path, monkeypatch, [-200, -100, 50])
+        snap = read_combat_after(t0, pid=4242, path=path, clock=clock, sleep=sleep)
+        assert snap["ts"] == t0 + 50
+
+    def test_fresh_snapshot_is_used_at_once(self, tmp_path, monkeypatch):
+        path, t0, clock, sleep = self._fake(tmp_path, monkeypatch, [10])
+        assert read_combat_after(t0, pid=4242, path=path, clock=clock, sleep=sleep)["ts"] == t0 + 10
+        assert clock() == 0.0
+
+    def test_gives_up_after_the_timeout_with_the_newest(self, tmp_path, monkeypatch):
+        path, t0, clock, sleep = self._fake(tmp_path, monkeypatch, [-300] * 50)
+        snap = read_combat_after(t0, pid=4242, path=path, timeout_s=0.6, clock=clock, sleep=sleep)
+        assert snap["ts"] == t0 - 300 and clock() <= 0.65
+
+    def test_no_plugin_returns_none_without_waiting(self, tmp_path):
+        slept = []
+        assert read_combat_after(0, path=str(tmp_path / "none.json"), sleep=slept.append) is None
+        assert slept == []
+
+
+class TestReadRetry:
+    """The plugin replaces the file 4x a second (tmp + rename): a read landing on the rename gets ONE retry."""
+
+    def _flaky_open(self, monkeypatch, fails):
+        import builtins
+        import metrics.combat as mc
+        real_open, calls = builtins.open, {"n": 0}
+
+        def flaky(*a, **kw):
+            calls["n"] += 1
+            if calls["n"] <= fails:
+                raise PermissionError("sharing violation")
+            return real_open(*a, **kw)
+        monkeypatch.setattr(builtins, "open", flaky)
+        monkeypatch.setattr(mc, "_RETRY_S", 0)
+        return calls
+
+    def test_one_transient_failure_is_retried(self, tmp_path, monkeypatch):
+        path = _write(tmp_path)
+        calls = self._flaky_open(monkeypatch, fails=1)
+        assert read_combat(path, pid=4242, now_ms=NOW) is not None
+        assert calls["n"] == 2
+
+    def test_two_failures_read_as_absent(self, tmp_path, monkeypatch):
+        path = _write(tmp_path)
+        self._flaky_open(monkeypatch, fails=2)
+        assert read_combat(path, pid=4242, now_ms=NOW) is None
 
 
 class TestRunDamage:
@@ -101,6 +186,30 @@ class TestRunDamage:
 
     def test_missing_snapshot(self):
         assert run_damage(None, _snap()) is None and run_damage(_snap(), None) is None
+
+
+class TestRunDamageStaged:
+    """Per-stage window (plugin ≥0.6.0): only the run's own stage's monsters count."""
+
+    def test_only_the_stage_counts(self):
+        start = _snap(heroes={"601": dict(damage=100.0)}, stages={"401143": {"601": dict(damage=10.0)}})
+        now = _snap(heroes={"601": dict(damage=500.0)},
+                    stages={"401143": {"601": dict(damage=60.0)}, "103010": {"601": dict(damage=350.0)}})
+        assert run_damage(start, now, 401143)[601]["damage"] == 50.0
+        assert run_damage(start, now)[601]["damage"] == 400.0      # no stage → all stages, as before
+
+    def test_stage_absent_at_start_is_a_zero_baseline(self):
+        start = _snap(stages={})
+        now = _snap(stages={"401143": {"601": dict(damage=75.0)}})
+        assert run_damage_staged(start, now, 401143)[601]["damage"] == 75.0
+
+    def test_old_plugin_falls_back_to_all_stages(self):
+        start, now = _snap(heroes={"601": dict(damage=1.0)}), _snap(heroes={"601": dict(damage=5.0)})
+        assert run_damage(start, now, 401143)[601]["damage"] == 4.0
+        assert run_damage_staged(start, now, 401143) is None
+
+    def test_restart_invalidates(self):
+        assert run_damage_staged(_snap(started=1, stages={}), _snap(started=2, stages={}), 401143) is None
 
 
 class TestRunTaken:

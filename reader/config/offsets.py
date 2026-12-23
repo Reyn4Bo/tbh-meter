@@ -109,12 +109,13 @@ ACTK_FAKE = 0xC                        # fakeValue offset for the 32-bit Obscure
 class Unit:                            # base of Hero/Monster (dump.cs ~319277)
     HEALTH_CONTROLLER = 0xB0           # -> UnitHealthController
     IS_HERO = 0x100                    # bool b_isHero
-    CACHE = 0x3D8                      # Hero.cache -> HeroRuntime (progression wrapper). Unit's LAST field
+    CACHE = 0x3E0                      # Hero.cache -> HeroRuntime (progression wrapper). Unit's LAST field
                                        # `Action OnCrowdControlAppliedAction` grows the base on some
                                        # recompiles: 1.00.14 put it @0x3A0 (Hero.cache 0x3A0->0x3A8), and
                                        # 1.00.27 grew it again @0x3A0->0x3A8 (base +0x8) -> Hero.cache
                                        # 0x3A8->0x3B0. 1.3.2 grew the base +0x28 (OnCrowdControlAppliedAction
-                                       # @0x3D0) -> Hero.cache 0x3B0->0x3D8 (type `xs`). ⚠ diff_offsets gives a
+                                       # @0x3D0) -> Hero.cache 0x3B0->0x3D8 (type `xs`). 1.4.0 grew it +0x8
+                                       # again (@0x3D8) -> Hero.cache 0x3D8->0x3E0 (type `zx`). ⚠ diff_offsets gives a
                                        # FALSE-OK here (the old offset lands on another obfuscated Unit field).
                                        # EVERY Unit subclass field shifts with it (Monster below).
     CORE_STATS_OBSCURED = 0x104        # 12 core stats: ObscuredFloat (XOR) — DO NOT READ (garbage); use
@@ -132,25 +133,32 @@ class UnitHealthController:            # HP in PURE float (dump.cs ~319894)
 
 
 class Monster:                         # extends Unit -> inherits the Unit-base +0x8 growth (see Unit.CACHE)
-    STAGE_KEY = 0x410                  # LIVE stageKey (the save's freezes on a stage change).
+    STAGE_KEY = 0x424                  # LIVE stageKey (the save's freezes on a stage change).
                                        # 1.00.14: 0x3CC->0x3D4; 1.00.27: 0x3D4->0x3DC (uniform Unit +0x8).
                                        # 1.3.2: 0x3DC->0x410 — NOT a uniform shift (Unit base +0x28 AND the Monster
                                        # body was reordered). Pinned from the binary: the init `hco(EStageType a,
                                        # int stageKey, int monsterKey, ...)` stores a->0x40C, stageKey->0x410,
                                        # monsterKey->0x404, and the getter `int hcj()` returns [this+0x410];
                                        # confirmed live (0x410 == StageCache.INFO.StageKey == the save's key).
+                                       # 1.4.0: 0x410->0x424 — Unit base +0x8, plus `bool bsrp` and
+                                       # `CrackMonsterGlow m_crackGlow` (rifts) inserted in the Monster body; the
+                                       # tail keeps its 1.3.2 shape (EStageType @0x420, stageKey int @0x424).
                                        # ⚠ obfuscated-name field: diff_offsets can only check it by presence.
-    CACHE_OBSCURED = 0x3E8             # -> xo.wd (the monster's runtime cache: MonsterInfoData + ObscuredInt/
+    CACHE_OBSCURED = 0x3F0             # -> zt.ya (the monster's runtime cache: MonsterInfoData + ObscuredInt/
                                        # Float stats) — DO NOT READ the Obscured values; use the Monster PLAIN
-                                       # fields. 1.00.27: 0x3C0; 1.3.2: 0x3E8. Marker for
+                                       # fields. 1.00.27: 0x3C0; 1.3.2: 0x3E8; 1.4.0: 0x3F0. Marker for
                                        # docs/invariants/obscured-data-offlimits.
 
 
-class StageManager:                    # singleton (1.3.2 dump: TypeDefIndex 866)
-    HERO_LIST = 0x68                   # Hero[] = the live deployed party. 1.3.2: 0x30->0x68 (StageCache/
-                                       # string/int/2 longs/bool/dict/2 refs inserted above it). ⚠ diff_offsets
-                                       # gives a FALSE-OK (obfuscated-name class: 0x30 is now `int bgwg`).
-    STAGE_KILLS = 0x30                 # int `bgwg` (1.3.2): monsters killed in the CURRENT stage attempt —
+class StageManager:                    # singleton (1.4.0 dump: TypeDefIndex 918)
+    HERO_LIST = 0x170                  # Hero[] = the live deployed party. 1.3.2: 0x30->0x68 (StageCache/
+                                       # string/int/2 longs/bool/dict/2 refs inserted above it). 1.4.0:
+                                       # 0x68->0x170 — the rift system (CrackRiftEffect prefabs, CrackJumper
+                                       # list, coroutines, …) was inserted at the TOP of the class (+0x108).
+                                       # ⚠ diff_offsets gives a FALSE-OK (obfuscated-name class).
+    STAGE_KILLS = 0x138                # int `btyg` (1.4.0; was `bgwg` @0x30 in 1.3.2 — the same StageCache/
+                                       # string/int triplet, moved +0x108 with the rift block). Monsters killed
+                                       # in the CURRENT stage attempt —
                                        # grows +1 per kill and drops to 0 when the stage (re)loads: on a manual
                                        # restart AND on a clear/fail (unlike the deleted DeadMonsterUnit, which
                                        # did not reset on a clear). Replaces DeadMonsterUnit as the reload signal
@@ -217,8 +225,9 @@ class ResurrectionLog:                 # hero revive (ELogType=5). LIVE-CRACKED:
 class CommonSaveData:
     PLAYTIME = 0x20                    # float
     # 1.3.2 inserted firstUnlockHeroKey/maxCompletedStage/lastClearedStageKey above these: +0xC.
-    CURRENT_STAGE_KEY = 0x64          # STALE/snapshot (prefer Monster.STAGE_KEY)
-    CURRENT_STAGE_WAVE = 0x68
+    # 1.4.0 inserted ActiveFormationPresetIndex@0x5C (formation presets): +0x4.
+    CURRENT_STAGE_KEY = 0x68          # STALE/snapshot (prefer Monster.STAGE_KEY)
+    CURRENT_STAGE_WAVE = 0x6C
 
 
 class PlayerSaveData:                  # plaintext save, snapshot (NOT live)
@@ -238,14 +247,29 @@ class PlayerSaveData:                  # plaintext save, snapshot (NOT live)
     # 1.3.2 did it a FIFTH time: pendingItemRestorationList@0x58 inserted above currenySaveDatas (+0x08 for
     # CURRENCIES…STASH), PLUS relicEquipSaveData@0xC8 between itemSaveDatas and aggregateSaveDatas, and the
     # cube block grew (cubeRecipeSaveDatas@0xB0/cubeSaveLevelData@0xB8) → ITEMS 0xB0→0xC0, AGGREGATES 0xB8→0xD0.
-    CURRENCIES = 0x60                  # List<CurrencySaveData>   (currenySaveDatas)
-    HEROES = 0x68                      # List<HeroSaveData>       (heroSaveDatas)
-    ATTRIBUTES = 0x78                  # List<AttributeSaveData> (invested skill/passive tree)
-    RUNES = 0x88                       # List<RuneSaveData> — account-wide runes (LIVE-CRACKED 2026-06-09)
-    INVENTORY_SLOTS = 0x90             # List<InventorySaveData> — inventory slot -> item uniqueId
-    STASH = 0x98                       # List<StashSaveData> — stash slot -> item uniqueId (separate from the inv)
-    ITEMS = 0xC0                       # List<ItemSaveData> (item data; the slots above reference by uniqueId)
-    AGGREGATES = 0xD0                  # List<AggregateSaveData> (gold/xp oracle, stale)
+    # 1.4.0 did it a SIXTH time: FormationPresetSaveDatas@0x50, pendingExchange@0x58, pendingExtraDungeonReward
+    # @0x60 and goldDungeonProgress@0x68 inserted above backendPostList (+0x20 for CURRENCIES…STASH), plus
+    # materialStashSaveDatas@0xC0, stashTabCustomSettings@0xC8, stashTabOrder@0xD0 and remakeTradingStash
+    # @0xD8 above the cube block → ITEMS 0xC0→0xF8, AGGREGATES 0xD0→0x108.
+    # 1.4.0 side content: the reward a dungeon/rift run just paid out. NULL while nothing is pending;
+    # set the instant a side stage finishes (it writes NO StageClearLog) and cleared ~0.5s later — the
+    # reader's only end-of-run signal for side content (game/side_content.py, docs/invariants/run-lifecycle).
+    PENDING_EXTRA_DUNGEON_REWARD = 0x60  # ExtraDungeonRewardReceipt (pendingExtraDungeonReward)
+    CURRENCIES = 0x80                  # List<CurrencySaveData>   (currenySaveDatas)
+    HEROES = 0x88                      # List<HeroSaveData>       (heroSaveDatas)
+    ATTRIBUTES = 0x98                  # List<AttributeSaveData> (invested skill/passive tree)
+    RUNES = 0xA8                       # List<RuneSaveData> — account-wide runes (LIVE-CRACKED 2026-06-09)
+    INVENTORY_SLOTS = 0xB0             # List<InventorySaveData> — inventory slot -> item uniqueId
+    STASH = 0xB8                       # List<StashSaveData> — stash slot -> item uniqueId (separate from the inv)
+    ITEMS = 0xF8                       # List<ItemSaveData> (item data; the slots above reference by uniqueId)
+    AGGREGATES = 0x108                 # List<AggregateSaveData> (gold/xp oracle, stale)
+
+
+class ExtraDungeonRewardReceipt:      # PlayerSaveData.PENDING_EXTRA_DUNGEON_REWARD (1.4.0, plain fields)
+    STAGE_KEY = 0x10                   # int: the side stage that paid out (CRACK/DEEPCRACK/…DUNGEON/GUILDBOSS)
+    BOX_KEY = 0x30                     # int: reward box itemKey
+    BOX_COUNT = 0x34                   # int: boxes paid (sanctuary: damage steps reached; smelter: by waves)
+    GOLD = 0x38                        # long: smelter gold — paid straight to the wallet, NOT via combat gold
 
 
 class RuneSaveData:                    # invested rune node (account-wide). NAME-readable class in the save.
@@ -333,8 +357,9 @@ class StageInfoData:                   # catalog (currentStageKey encodes the mo
 
 # ----- hero progression runtime (reached via Unit.CACHE) -----
 class HeroRuntime:                     # hero progression runtime (1.3.2 dump: class `xs : xz`, TypeDefIndex
-                                       # 1064; 1.00.27 was `uy`/2800), reached via Unit.CACHE. 1.3.2 layout
-                                       # re-checked against the dump: every offset below is UNCHANGED.
+                                       # 1064; 1.00.27 was `uy`/2800), reached via Unit.CACHE. 1.4.0 (`zx : bae`,
+                                       # TypeDefIndex 1164) inserted `readonly bba` @0x38 right after INFO, so every
+                                       # Obscured record below moved +0x8 (level record 0xCC->0xD4, xp 0x110->0x118).
     INFO = 0x30                        # -> HeroInfoData (HeroKey/class) — LIVE party IDENTITY. (bfbm @0x30)
     STATS_HOLDER = 0x10                # -> xd (holder of the 64 stats) — LIVE.
     # LIVE level/exp. 1.00.20 moved them behind the ACTk cipher (the PLAIN `fakeValue` decoy was
@@ -348,12 +373,12 @@ class HeroRuntime:                     # hero progression runtime (1.3.2 dump: c
     # float->double widening as HeroSaveData.HeroExp. LEVEL is UNCHANGED (still ObscuredInt @0xCC). The key is
     # read live each tick (handles ACTk key-rotation). Gated by the validate_live oracle (decoded == save
     # level/xp) — see obscured-data-offlimits. Confirmed live (1.00.20): level 91/94/101 == save.
-    LEVEL_HIDDEN = 0xD0                # ObscuredInt level (record 0xCC): hiddenValue   @ +0x4  (int32)
-    LEVEL_KEY = 0xD4                   #                                  currentCryptoKey @ +0x8  (int32)
-    EXP_HIDDEN = 0x118                 # ObscuredDouble xp (record 0x110): hiddenValue   @ +0x8  (long, ru64)
-    EXP_KEY = 0x120                    #                                   currentCryptoKey @ +0x10 (long, ru64)
-    LEVEL_FAKE = 0xD8                  # ObscuredInt level fakeValue @ +0xC (DEAD: reads 0 since 1.00.20)
-    EXP_FAKE = 0x128                   # ObscuredDouble xp fakeValue @ +0x18 (double, DEAD) for _raw_hero_list
+    LEVEL_HIDDEN = 0xD8                # ObscuredInt level (record 0xD4): hiddenValue   @ +0x4  (int32)
+    LEVEL_KEY = 0xDC                   #                                  currentCryptoKey @ +0x8  (int32)
+    EXP_HIDDEN = 0x120                 # ObscuredDouble xp (record 0x118): hiddenValue   @ +0x8  (long, ru64)
+    EXP_KEY = 0x128                    #                                   currentCryptoKey @ +0x10 (long, ru64)
+    LEVEL_FAKE = 0xE0                  # ObscuredInt level fakeValue @ +0xC (DEAD: reads 0 since 1.00.20)
+    EXP_FAKE = 0x130                   # ObscuredDouble xp fakeValue @ +0x18 (double, DEAD) for _raw_hero_list
 
 
 # ----- Plaguelands pollution (game 1.3.2) -----
@@ -411,8 +436,9 @@ class DamageInfo:                      # struct (dump.cs:319209) — per-hit dam
     ORIGIN_DAMAGE = 0x8
     IS_CRITICAL = 0xC
     DAMAGE_ATTRIBUTE = 0x10            # EDamageAttribute
-    DAMAGE_TYPE = 0x14                 # EDamageType
-    HIT_EFFECTS = 0x20
+    # 1.4.0 DELETED `EDamageType DamageType` (was @0x14; the enum itself still exists) and packed the
+    # bools: HitEffects 0x20->0x18. Not read by the reader (transient struct) — kept for the tripwire.
+    HIT_EFFECTS = 0x18
 
 
 # --------------------------------------------------------------------------- #
@@ -437,6 +463,14 @@ class StatType(IntEnum):
     IncreaseProjectileSpeed = 57; AddHpPerKill = 58; AddAllSkillLevel = 59
     ElementalBlockChance = 60; ElementalDodgeChance = 61; MaxElementalBlockChance = 62
     MaxElementalDodgeChance = 63
+    # 64-83 verbatim from the 1.4.0 dump (64-81 arrived over the 1.3.x builds, 82/83 in 1.4.0). Only names
+    # for the run record's item-mod labels (build.py); the 64-slot FINAL_STATS read is unaffected.
+    MaxAllElementalResistance = 64; FullHpTargetCriticalChance = 65; AttackAndCastSpeed = 66
+    BossDamage = 67; FullHpTargetDamage = 68; LowHpTargetDamage = 69; DecreaseFireResistance = 70
+    WaveStartMovementSpeed = 71; DecreaseColdResistance = 72; CrowdControlDurationReduction = 73
+    GoldAmount = 74; OnHitDamageReduction = 75; LowHpDamageReduction = 76
+    DecreaseLightningResistance = 77; ReviveCooldownReduction = 78; OnReviveAttackDamage = 79
+    DecreaseChaosResistance = 80; DecreaseAttackDamage = 81; SkillDamage = 82; BossDamageReduction = 83
 
 
 class EAggregateType(IntEnum):
@@ -489,6 +523,7 @@ class EStageDifficulty(IntEnum):       # currentStageKey: 1xxx/2xxx/3xxx/4xxx
 
 class EStageType(IntEnum):             # StageInfoData.STAGE_TYPE (run-data-map.md:119)
     NORMAL = 0; ACTBOSS = 1; PLAGUE = 2; CONTAMINACTBOSS = 3; EVENT = 4   # 2..4 new in 1.3.2
+    CRACK = 5; MATERIALDUNGEON = 6; GOLDDUNGEON = 7; DEEPCRACK = 8; GUILDBOSS = 9   # 5..9 new in 1.4.0
 
 
 class MODTYPE(IntEnum):                # dump.cs:336237 — how the modifier enters the fold

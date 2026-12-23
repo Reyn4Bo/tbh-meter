@@ -5,6 +5,7 @@ grows within a stage; the diff between ticks is how many died. Accumulate over a
 the last min.
 """
 
+from game.side_content import gold_dungeon_total_mobs, is_gold_dungeon
 from shared.utils import RollingWindow, now
 
 # Account runes whose effect is STATTYPE WaveCountReduction (game 1.3.2 RuneInfoData/RuneLevelInfoData):
@@ -22,14 +23,17 @@ def wave_reduction(runes):
                for r in runes or () if r.get("key") in WAVE_REDUCTION_RUNES)
 
 
-def stage_total_mobs(si, reduction=0):
+def stage_total_mobs(si, reduction=0, stage_key=None):
     """Monsters a full clear kills: horde waves AFTER the rune reduction × mobs per wave, + 1 boss.
     `si` = a stage_info row (act, stage_no, horde, diff, wave_mobs); None → None. Live-confirmed (1.3.2,
     reduction 2): 3-9 Torment 31 waves × 21 → 29 × 21 + 1 = 610, Hell Plaguelands 20 22 × 21 → 421 —
     exactly the kills the meter counted on full clears (the old horde+1 showed 652 / 463).
-    Boss-only rows (wave_mobs 0) are unaffected. Never drops below 1 horde wave."""
+    Boss-only rows (wave_mobs 0) are unaffected. Never drops below 1 horde wave.
+    A Gold Smelter `stage_key` uses its own wave table instead (game.side_content.gold_dungeon_total_mobs)."""
     if not si:
         return None
+    if is_gold_dungeon(stage_key):
+        return gold_dungeon_total_mobs(si)
     horde, wave_mobs = si[2], (si[4] if len(si) > 4 else 0)
     if reduction and wave_mobs:
         horde = max(1, horde // wave_mobs - reduction) * wave_mobs

@@ -182,3 +182,129 @@ class TestDpsTrackerPeak:
         t.update([mob(2, 0.0)], timestamp=5.0)
         # peak must not change: 5/s < 50/s
         assert t.peak_dps == pytest.approx(peak_after_spike)
+
+
+class TestDpsTrackerRespawn:
+    """The ONLY live monster swapped in one tick for an identical untouched one = a stage re-spawn, not a
+    kill (live 1.4.0: the Resource Sanctuary boss re-spawned when the stage initialised after it appeared,
+    and the reader credited its full HP twice — 59.67M vs the combat plugin's 30.15M)."""
+
+    BOSS = 29_520_316.0
+
+    def test_lone_full_hp_swap_is_not_a_kill(self):
+        t = DpsTracker()
+        t.update([mob(1, self.BOSS, self.BOSS)], timestamp=0.0)
+        t.update([mob(2, self.BOSS, self.BOSS)], timestamp=0.1)   # replaced, untouched
+        assert t.total_damage == 0.0
+        t.update([], timestamp=1.0)                                # the real kill
+        assert t.total_damage == pytest.approx(self.BOSS)
+
+    def test_damaged_monster_leaving_is_still_a_kill(self):
+        t = DpsTracker()
+        t.update([mob(1, self.BOSS, self.BOSS)], timestamp=0.0)
+        t.update([mob(1, 100.0, self.BOSS)], timestamp=0.1)
+        t.update([mob(2, self.BOSS, self.BOSS)], timestamp=0.2)   # old one died, next one spawned
+        assert t.total_damage == pytest.approx(self.BOSS)
+
+    def test_different_max_hp_is_still_a_kill(self):
+        t = DpsTracker()
+        t.update([mob(1, 50.0, 50.0)], timestamp=0.0)
+        t.update([mob(2, 80.0, 80.0)], timestamp=0.1)
+        assert t.total_damage == pytest.approx(50.0)
+
+    def test_horde_one_shot_with_a_spawn_is_still_a_kill(self):
+        # several mobs alive: the swap rule never applies, a one-shot mob is credited
+        t = DpsTracker()
+        t.update([mob(1, 100.0), mob(2, 100.0)], timestamp=0.0)
+        t.update([mob(2, 100.0), mob(3, 100.0)], timestamp=0.1)
+        assert t.total_damage == pytest.approx(100.0)
+
+
+class TestDpsTrackerKillVsDespawn:
+    """With the stage kill counter, a vanished monster is a kill only when a counter increment pairs with it
+    (MATCH_S, either order). Live 1.4.3: leaving a campaign stage despawned 20 untouched mobs and the reader
+    credited 657K to a 2 s run that earned 0 gold (the combat plugin saw 0 damage)."""
+
+    def _wave(self, t, n, hp=100.0, kills=0, ts=0.0):
+        t.update([mob(i, hp) for i in range(n)], timestamp=ts, kills=kills)
+
+    def test_paired_kills_are_credited(self):
+        t = DpsTracker()
+        self._wave(t, 3, kills=10)
+        t.update([mob(2, 100.0)], timestamp=0.1, kills=12)
+        assert t.total_damage == 200.0 and t.kills == 2
+
+    def test_counter_a_tick_early_still_pairs(self):
+        t = DpsTracker()
+        self._wave(t, 2, kills=10)
+        t.update([mob(0, 100.0), mob(1, 100.0)], timestamp=0.05, kills=11)   # counter first
+        t.update([mob(1, 100.0)], timestamp=0.10, kills=11)                  # vanish next tick
+        assert t.total_damage == 100.0 and t.kills == 1
+
+    def test_counter_a_tick_late_still_pairs(self):
+        t = DpsTracker()
+        self._wave(t, 2, kills=10)
+        t.update([mob(1, 100.0)], timestamp=0.05, kills=10)                  # vanish first
+        assert t.total_damage == 0.0
+        t.update([mob(1, 100.0)], timestamp=0.10, kills=11)                  # counter next tick
+        assert t.total_damage == 100.0 and t.kills == 1
+
+    def test_despawn_on_stage_switch_is_not_a_kill(self):
+        t = DpsTracker()
+        self._wave(t, 20, kills=3)
+        t.update([], timestamp=0.1, kills=0)          # everything gone, counter reset (switch)
+        t.update([], timestamp=1.0, kills=0)
+        assert t.total_damage == 0.0 and t.kills == 0
+
+    def test_late_increment_cannot_claim_an_old_despawn(self):
+        t = DpsTracker()
+        self._wave(t, 2, kills=0)
+        t.update([], timestamp=0.1, kills=0)          # despawned
+        t.update([], timestamp=1.0, kills=1)          # an unrelated kill much later
+        assert t.total_damage == 0.0
+
+    def test_success_close_credits_the_boss_left_unpaired_by_the_reset(self):
+        # live 4309 clear: the 597,901-HP boss vanished at full HP on the tick the counter went 588 → 0
+        t = DpsTracker()
+        t.update([mob(9, 597_901.0, 597_901.0)], timestamp=0.0, kills=588)
+        t.update([], timestamp=0.05, kills=0)
+        assert t.total_damage == 0.0
+        assert t.confirm_close(timestamp=0.3) == 597_901.0
+        assert t.total_damage == 597_901.0 and t.kills == 1
+        assert t.confirm_close(timestamp=0.4) == 0.0                         # only once
+
+    def test_success_close_credits_only_the_biggest_of_the_group(self):
+        t = DpsTracker()
+        t.update([mob(9, 500.0, 1000.0), mob(1, 50.0), mob(2, 50.0)], timestamp=0.0, kills=40)
+        t.update([], timestamp=0.05, kills=0)        # boss + 2 adds gone with the reset
+        assert t.confirm_close(timestamp=0.2) == 500.0
+
+    def test_confirm_ignores_paired_or_stale_groups(self):
+        t = DpsTracker()
+        self._wave(t, 1, kills=5)
+        t.update([], timestamp=0.1, kills=6)         # paired normally
+        assert t.confirm_close(timestamp=0.2) == 0.0
+        t2 = DpsTracker()
+        self._wave(t2, 1, kills=5)
+        t2.update([], timestamp=0.1, kills=5)        # unpaired...
+        assert t2.confirm_close(timestamp=5.0) == 0.0   # ...but far too old for this close
+
+    def test_no_counter_credits_every_vanish(self):
+        # side content passes kills=None (its counter stays 0): the sanctuary boss must still count
+        t = DpsTracker()
+        t.update([mob(1, 29_520_316.0, 29_520_316.0)], timestamp=0.0, kills=None)
+        t.update([], timestamp=0.1, kills=None)
+        assert t.total_damage == 29_520_316.0 and t.kills == 1
+
+    def test_first_tick_with_a_counter_does_not_gate(self):
+        t = DpsTracker()
+        self._wave(t, 2, kills=None)
+        t.update([mob(1, 100.0)], timestamp=0.1, kills=7)   # no previous counter → can't pair → kill
+        assert t.total_damage == 100.0
+
+    def test_reset_clears_pairing_state(self):
+        t = DpsTracker()
+        self._wave(t, 2, kills=1)
+        t.update([], timestamp=0.1, kills=1)
+        t.reset()
+        assert t.kills == 0 and t.confirm_close(timestamp=0.2) == 0.0

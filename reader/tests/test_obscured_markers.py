@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_obscured_markers_exist():
     assert Unit.CORE_STATS_OBSCURED == 0x104
-    assert Monster.CACHE_OBSCURED == 0x3E8  # 1.3.2: Unit base +0x28 + Monster body reordered (0x3C0->0x3E8)
+    assert Monster.CACHE_OBSCURED == 0x3F0  # 1.3.2: 0x3C0->0x3E8 (Unit base +0x28 + body reordered); 1.4.0: +0x8
 
 
 def test_no_reader_module_reads_obscured_offsets():

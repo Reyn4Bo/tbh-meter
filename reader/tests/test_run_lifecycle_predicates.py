@@ -1,7 +1,8 @@
 """Pure run-lifecycle predicates (extracted from close_run so they're testable).
 They guard docs/invariants/run-lifecycle. The rules here are the TRUTH; the note cites these
 tests in `guarded_by` — if a rule changes, the test breaks in the right place."""
-from meter_windows import _box_belongs_to_pending, _is_partial, _should_skip_run
+from meter_windows import (_box_belongs_to_pending, _is_partial, _kill_gain, _should_skip_run,
+                           _side_switch_in_grace, _switch_outcome)
 
 
 class TestShouldSkipRun:
@@ -72,3 +73,51 @@ class TestBoxBelongsToPending:
         # mt outside the enum (garbage) or None (read failed) never routes to the pending one.
         assert _box_belongs_to_pending(3, has_pending=True) is False
         assert _box_belongs_to_pending(None, has_pending=True) is False
+
+
+class TestSideSwitchInGrace:
+    """Inside the adopt grace a key change closes the old run only for side content that already killed."""
+
+    def test_farm_into_side_content_after_kills_closes(self):
+        assert _side_switch_in_grace(4309, 401143, mobs=21)
+
+    def test_side_content_back_to_farm_after_kills_closes(self):
+        assert _side_switch_in_grace(301190, 4309, mobs=1)
+
+    def test_nothing_killed_yet_just_readopts(self):
+        assert not _side_switch_in_grace(4309, 401143, mobs=0)
+
+    def test_campaign_auto_advance_just_readopts(self):
+        assert not _side_switch_in_grace(4309, 4310, mobs=5)
+
+    def test_no_previous_key_or_same_key(self):
+        assert not _side_switch_in_grace(None, 401143, mobs=5)
+        assert not _side_switch_in_grace(401143, 401143, mobs=5)
+
+
+class TestSwitchOutcome:
+    """A run closed by a stage switch is 'abandoned' — unless a side stage's kill counter reached its total
+    (the Soulstone Altar: no clear log, no reward receipt, only STAGE_KILLS 0→1 when its boss dies)."""
+
+    def test_altar_boss_killed_is_success(self):
+        assert _switch_outcome(501001, side_kills=1, total=1) == "success"
+
+    def test_altar_boss_alive_or_despawned_is_abandoned(self):
+        assert _switch_outcome(501001, side_kills=0, total=1) == "abandoned"
+
+    def test_campaign_switch_is_always_abandoned(self):
+        assert _switch_outcome(4309, side_kills=999, total=610) == "abandoned"
+
+    def test_unknown_total_is_abandoned(self):
+        assert _switch_outcome(501001, side_kills=1, total=None) == "abandoned"
+
+
+class TestKillGain:
+    def test_rise_counts(self):
+        assert _kill_gain(0, 1) == 1
+
+    def test_reset_or_unchanged_or_unreadable_is_zero(self):
+        assert _kill_gain(21, 0) == 0
+        assert _kill_gain(5, 5) == 0
+        assert _kill_gain(None, 3) == 0
+        assert _kill_gain(3, None) == 0

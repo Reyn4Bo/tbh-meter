@@ -94,6 +94,10 @@ def parse_dump(path):
         td = re.search(r'TypeDefIndex:\s*(\d+)', line)
         base = re.search(r':\s*(\w+)', rest)   # 1st after ':' = base (C# puts the base before the interfaces)
         body = {}
+        # A C# `static class` (e.g. `xo.Plaguelands`) has ONLY static fields: their offsets index the
+        # static-fields block, which is exactly what offsets.py tracks for it. Instance classes keep
+        # skipping statics (their offsets would collide with the instance layout).
+        keep_static = re.search(r'\bstatic\s+class\b', line) is not None
         j = i + 1
         while j < len(lines) and lines[j].strip() != "}":
             if kind == "enum":
@@ -105,11 +109,11 @@ def parse_dump(path):
                 # capture TYPE + name (anchored on the modifier) → (name, type); lenient fallback
                 # (name only, type None) so we don't miss a field of unexpected shape.
                 fm = re.search(r'(?:public|private|protected|internal)\s+(?:readonly\s+)?(.+?)\s+(\w+);\s*//\s*(0x[0-9A-Fa-f]+)', lines[j])
-                if fm and "static" not in pre:
+                if fm and (keep_static or "static" not in pre):
                     body.setdefault(int(fm.group(3), 16), (fm.group(2), fm.group(1).strip()))
                 else:
                     fm = re.search(r'\b(\w+);\s*//\s*(0x[0-9A-Fa-f]+)', lines[j])
-                    if fm and "static" not in pre:
+                    if fm and (keep_static or "static" not in pre):
                         body.setdefault(int(fm.group(2), 16), (fm.group(1), None))
             j += 1
             if j - i > 600:

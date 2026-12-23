@@ -67,6 +67,34 @@ writer/getter in the binary (Il2CppDumper gives each method's file offset; disas
 parameter lands at which offset) and then confirmed live. For every obfuscated field the reader dereferences,
 re-derive it from the dump's class body — never trust a ✓ on an obfuscated-name field after a big recompile.
 
+**1.4.0 (rifts / dungeons / guild boss) — same lesson, again.** The diff reported the save-side insertions
+plainly (`PlayerSaveData` lists +0x20/+0x38, `CommonSaveData` +0x4, `DamageInfo` lost `DamageType`), but the
+obfuscated-name fields once more needed the class body: `StageManager` gained a whole rift block at the TOP
+(`HERO_LIST` and `STAGE_KILLS` both +0x108 — `STAGE_KILLS` came out FALSE-OK), the `Unit` base grew +0x8
+(`Unit.CACHE`, `Monster.*`), `Monster` gained rift fields before `STAGE_KEY`, and `HeroRuntime` gained a field
+right after `INFO`, moving every Obscured level/xp record +0x8 — invisible to the diff, caught only by reading
+the dump body and then `validate_live` (decoded level == save level). Each was confirmed with a read-only live
+probe before the reseed (hero list → `Hero[]`, monster stage key == the StageCache key, kill counter climbing
+to the run's mob count then resetting). New `EStageType` members (5..9) are boss-only except `GOLDDUNGEON`, so
+the catalog's `BOSS_ONLY_STAGE_TYPES` had to grow or those stages would read mode "?" forever. Also fixed in
+the tripwire: a C# `static class` (`Plaguelands`) keeps its static fields, which the parser used to drop
+(it reported `NO FIELD` on every build, so the preflight could not exit 0).
+
+**1.4.2 — a plain recompile.** New fingerprint, every class re-obfuscated, but no layout moved: the diff was
+clean, and comparing each tracked class body between the two dumps as `(offset, field name)` lists — with the
+2–5-letter obfuscated names masked — showed the same layout for `DamageInfo`, `StageInfoData`, `StageManager`,
+`Unit`/`Hero`/`Monster`, `MonsterSpawnManager` and the stage logs. That masked comparison is the quick way to
+tell "names drifted" from "fields moved" for the obfuscated-name fields the diff can only half-check. Reseed +
+`GAME_VERSION` bump + `validate_live` ALL PASS was the whole fix. Until the reseed shipped, each fresh install
+fell into the cold scan on first launch (it worked, but one attempt aborted while the game was still loading).
+**1.4.3** (two days later) was the same story: clean diff, identical masked layouts for every tracked class
+(plus `PlayerSaveData`, `CommonSaveData` and the reward receipt), reseed + `GAME_VERSION` + `validate_live` ALL
+PASS. The seed's `hero_cat` also holds a few junk keys from false-positive scan instances (14–15 entries for
+6 heroes) — harmless, the six real `HeroInfoData` keys are what to check.
+One table is copied INTO the code rather than read live: the Gold Smelter's per-wave monster counts
+(`game/side_content.py::GOLD_DUNGEON_WAVE_MOBS`, from `GoldDungeonWaveInfoData`). When the table diff of an
+update shows that table changed, update the constant (its test pins the live-verified 402143 → 59).
+
 ## Checklist (in order)
 
 1. **Fingerprint — recompile or content only?** Read the new `GameAssembly.dll`'s PE header

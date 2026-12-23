@@ -218,9 +218,18 @@ def test_raw_record_keys_are_the_documented_contract():
         "raw_schema_version", "id", "ts", "run_outcome", "game_version",
         "duration", "stageKey", "act", "stageNo", "difficulty", "total_mobs", "mobs",
         "total_damage", "clear_time", "gold_gained", "gold_source", "xp_gained", "xp_source",
-        "drops", "heroes", "runes", "inventory", "stash", "hero_damage", "hero_taken",
+        "drops", "heroes", "runes", "inventory", "stash", "hero_damage", "hero_taken", "reward",
     }
     assert set(_rec().keys()) == expected
+
+
+def test_reward_is_the_receipt_or_an_ok_none():
+    from game.side_content import RewardReceipt
+    assert _rec()["reward"] == {"ok": True, "value": None}       # no receipt: absence, not an error
+    r = _rec(reward=RewardReceipt(ptr=0x5000, stage_key=402143, box_key=961134, box_count=3, gold=548_415_000))
+    assert r["reward"] == {"ok": True, "value": {"stage_key": 402143, "box_key": 961134, "box_count": 3,
+                                                 "gold": 548_415_000}}
+    json.dumps(r)   # serialisable as written
 
 
 # ---- read_account_snapshot: the READ layer distinguishes DIDN'T-READ (None) from EMPTY ([]) ----
